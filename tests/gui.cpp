@@ -41,7 +41,7 @@ int main(int argc, char **argv) {
     app.processEvents();
   };
   sync();
-  auto copy = button("Копировать");
+  auto copy = button("Copy");
   auto res = win->findChild<QComboBox *>("resolution");
   auto lang = win->findChild<QComboBox *>("language");
   auto choose = [&](int i) {
@@ -53,15 +53,42 @@ int main(int argc, char **argv) {
   qInfo() << "Auto" << res->currentData().toSize() << "Display" << pixels;
   if (res->currentIndex() != 0 || res->currentData().toSize() != pixels)
     return 5;
+  if (lang->currentData() != "en" || !win->findChild<QLabel *>("brand"))
+    return 12;
   if (argc > 1 && !win->grab().save(QString::fromLocal8Bit(argv[1])))
+    return 1;
+  copy->click();
+  const auto initial = app.clipboard()->text();
+  auto inversion = button("Invert");
+  inversion->click();
+  sync();
+  copy->click();
+  if (app.clipboard()->text() == initial || !inversion->isChecked())
+    return 13;
+  inversion->click();
+  sync();
+  copy->click();
+  if (app.clipboard()->text() != initial)
+    return 14;
+  for (auto s : win->findChildren<QSlider *>())
+    s->setValue(s->minimum());
+  inversion->click();
+  button("Reset")->click();
+  sync();
+  copy->click();
+  if (inversion->isChecked() || app.clipboard()->text() != initial)
+    return 15;
+  lang->setCurrentIndex(0);
+  sync();
+  if (button("Инвертировать") != inversion || button("Копировать") != copy)
+    return 16;
+  if (argc > 2 && !win->grab().save(QString::fromLocal8Bit(argv[2])))
     return 1;
   lang->setCurrentIndex(1);
   sync();
   if (button("Copy") != copy ||
       button("Open")->shortcut() != QKeySequence("Ctrl+O"))
     return 6;
-  if (argc > 2 && !win->grab().save(QString::fromLocal8Bit(argv[2])))
-    return 1;
   QTimer::singleShot(100, [&] {
     auto d = qobject_cast<QDialog *>(app.activeModalWidget());
     if (!d || d->windowTitle() != "Custom resolution")
@@ -75,7 +102,7 @@ int main(int argc, char **argv) {
   choose(1);
   copy->click();
   auto custom = app.clipboard()->text().split('\n');
-  if (custom.size() != 79 || custom.at(0).size() != 275 ||
+  if (custom.size() != 98 || custom.at(0).size() != 344 ||
       res->currentData().toSize() != QSize(1377, 791))
     return 7;
   QTimer::singleShot(
@@ -95,7 +122,7 @@ int main(int argc, char **argv) {
   choose(res->findData(QSize(2560, 1080)));
   copy->click();
   auto lines = app.clipboard()->text().split('\n');
-  if (lines.size() != 108 || lines.first().size() != 512)
+  if (lines.size() != 135 || lines.first().size() != 640)
     return 2;
   ButtonEvents events;
   for (auto b : win->findChildren<QPushButton *>())

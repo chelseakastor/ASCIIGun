@@ -5,6 +5,9 @@ app=$(realpath "$1")
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
+export XDG_CONFIG_HOME="$tmp"
+"$app" --help > help.default
+grep -q "Convert images to ASCII" help.default
 "$app" --lang en --help > help.en
 grep -q "Convert images to ASCII" help.en
 "$app" --lang ru --help > help.ru
@@ -13,7 +16,9 @@ grep -q "Конвертер изображений" help.ru
 [[ $(od -An -tx1 -j16 -N8 custom.png | tr -d ' \n') == 0000056100000317 ]]
 "$app" --png demo.png --txt demo.txt
 [[ $(od -An -tx1 -j16 -N8 demo.png | tr -d ' \n') == 00000a0000000438 ]]
-awk 'length!=512 || /[^ -~]/{exit 1} END{if(NR!=108) exit 1}' demo.txt
+awk 'length!=640 || /[^ -~]/{exit 1} END{if(NR!=135) exit 1}' demo.txt
+"$app" --invert --png inverted.png --txt inverted.txt
+if cmp -s inverted.txt demo.txt || cmp -s inverted.png demo.png; then exit 1; fi
 "$app" demo.png --cell 4 --fit --color source --txt fine.txt --png fine.png
 awk 'length!=640 || /[^ -~]/{exit 1} END{if(NR!=135) exit 1}' fine.txt
 "$app" demo.png --cell 4 --fit --color ice --txt ice.txt --png ice.png

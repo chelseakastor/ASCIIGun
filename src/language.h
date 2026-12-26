@@ -11,8 +11,8 @@ inline QSettings preferences() {
 }
 
 inline QString savedLanguage() {
-  auto value = preferences().value("language", "ru").toString();
-  return value == "en" ? "en" : "ru";
+  auto value = preferences().value("uiLanguage", "en").toString();
+  return value == "ru" ? "ru" : "en";
 }
 
 // Keep the Qt catalog alive while dialogs and command-line help are in use.
@@ -20,7 +20,7 @@ class Language {
   QTranslator qt;
 
 public:
-  bool english = false;
+  bool english = true;
   void detach() {
     if (!qt.isEmpty())
       QCoreApplication::removeTranslator(&qt);

@@ -107,7 +107,7 @@ class Window : public QWidget {
   Language t;
   ResolutionBox *resolution = nullptr;
   QComboBox *language = new QComboBox;
-  QPushButton *load, *clip, *reset;
+  QPushButton *load, *clip, *reset, *invert;
   QLabel *shortcuts;
   QLabel *titles[8]{};
   bool demoSource = true;
@@ -126,11 +126,10 @@ class Window : public QWidget {
   QSlider *contrast, *brightness, *edge, *zoom;
 
   void updateLabel() {
-    QString name =
-        path.isEmpty()
-            ? (demoSource ? t("Сатурн   ·   Демо", "Saturn   ·   Demo")
-                          : t("Буфер обмена", "Clipboard"))
-            : QFileInfo(path).fileName();
+    QString name = path.isEmpty()
+                       ? (demoSource ? QStringLiteral("default.jpg")
+                                     : t("Буфер обмена", "Clipboard"))
+                       : QFileInfo(path).fileName();
     fileName->setText(fontMetrics().elidedText(name, Qt::ElideMiddle, 200));
     fileName->setToolTip(name);
   }
@@ -156,6 +155,7 @@ class Window : public QWidget {
     button(clip, t("Вставить", "Paste"));
     button(copy, t("Копировать", "Copy"));
     button(original, t("Оригинал", "Original"));
+    button(invert, t("Инвертировать", "Invert"));
     button(reset, t("Сбросить", "Reset"));
     language->setAccessibleName(t("Язык", "Language"));
     language->setToolTip("Русский / English");
@@ -233,6 +233,7 @@ class Window : public QWidget {
   }
   void refresh() {
     opt.size = resolution->output();
+    opt.invert = invert->isChecked();
     opt.cell = cell->currentData().toInt();
     opt.palette = palette->currentIndex();
     opt.fit = fit->currentIndex() == 1;
@@ -285,7 +286,7 @@ class Window : public QWidget {
     updateLabel();
     opt.offset = {};
     preview->pan = {};
-    zoom->setValue(100);
+    zoom->setValue(Options{}.zoom);
     original->setChecked(false);
     actual->setChecked(false);
     refresh();
@@ -446,8 +447,10 @@ public:
     separator(tools);
     tools->addWidget(stats);
     tools->addStretch();
+    invert = button(tools, "", "invert", "Ctrl+I");
+    invert->setCheckable(true);
     reset = button(tools, "", "reset");
-    for (auto b : {original, actual, reset})
+    for (auto b : {original, actual, invert, reset})
       b->setObjectName("tool");
     auto rule = new QFrame;
     rule->setObjectName("rule");
@@ -471,7 +474,7 @@ public:
     combo(1, cell);
     for (auto w : {4, 5, 6, 8, 10})
       cell->addItem("", w);
-    cell->setCurrentIndex(1);
+    cell->setCurrentIndex(cell->findData(Options{}.cell));
     palette = new QComboBox;
     combo(2, palette);
     for (int i = 0; i < 6; i++)
@@ -479,6 +482,8 @@ public:
     fit = new QComboBox;
     combo(3, fit);
     fit->addItems({"", ""});
+    palette->setCurrentIndex(Options{}.palette);
+    fit->setCurrentIndex(Options{}.fit);
     auto slider = [&](int n, int low, int high, int start) {
       auto bar = new QHBoxLayout;
       auto title = titles[n + 4] = new QLabel;
@@ -503,10 +508,10 @@ public:
       });
       return s;
     };
-    contrast = slider(0, 40, 240, 112);
-    brightness = slider(1, -80, 80, 0);
-    edge = slider(2, 0, 200, 45);
-    zoom = slider(3, 100, 500, 100);
+    contrast = slider(0, 40, 240, Options{}.contrast);
+    brightness = slider(1, -80, 80, Options{}.brightness);
+    edge = slider(2, 0, 200, Options{}.edge);
+    zoom = slider(3, 100, 500, Options{}.zoom);
     auto footer = row();
     footer->addWidget(hint);
     footer->addStretch();
@@ -516,7 +521,7 @@ public:
     translate();
     connect(language, &QComboBox::currentIndexChanged, this, [this] {
       const auto code = language->currentData().toString();
-      preferences().setValue("language", code);
+      preferences().setValue("uiLanguage", code);
       t.set(code);
       translate();
     });
@@ -533,15 +538,20 @@ public:
           opt.offset = {};
         refresh();
       });
+    connect(invert, &QPushButton::toggled, this, [this] {
+      original->setChecked(false);
+      refresh();
+    });
     connect(reset, &QPushButton::clicked, this, [this] {
       opt.offset = {};
-      cell->setCurrentIndex(1);
-      palette->setCurrentIndex(0);
-      fit->setCurrentIndex(0);
-      contrast->setValue(112);
-      brightness->setValue(0);
-      edge->setValue(45);
-      zoom->setValue(100);
+      invert->setChecked(Options{}.invert);
+      cell->setCurrentIndex(cell->findData(Options{}.cell));
+      palette->setCurrentIndex(Options{}.palette);
+      fit->setCurrentIndex(Options{}.fit);
+      contrast->setValue(Options{}.contrast);
+      brightness->setValue(Options{}.brightness);
+      edge->setValue(Options{}.edge);
+      zoom->setValue(Options{}.zoom);
       original->setChecked(false);
       actual->setChecked(false);
       refresh();
@@ -572,9 +582,10 @@ public:
     resize(1360, 915);
     if (auto screen = QGuiApplication::primaryScreen())
       resize(size().boundedTo(screen->availableGeometry().size() * .92));
-    take(demo(), {}, true);
     if (!file.isEmpty())
       open(file);
+    if (source.isNull())
+      take(demo(), {}, true);
   }
   ~Window() { watcher.waitForFinished(); }
 };

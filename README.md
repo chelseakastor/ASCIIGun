@@ -1,57 +1,44 @@
 # ASCIIGun
 
-Нативный конвертер изображений в ASCII для Linux на C++17 и Qt 6. Работает локально. В верхней панели можно переключить язык между русским и английским.
+ASCIIGun is an offline image-to-ASCII converter for Linux built with Qt 6 and C++17.
 
-[English guide](docs/english.md)
+[Download for Linux](https://github.com/chelseakastor/ASCIIGun/releases/latest) · [На русском](docs/ru.md)
 
-![ASCIIGun с демонстрацией Сатурна](docs/preview.png)
+![ASCIIGun converting the bundled illustration to ASCII](docs/english.png)
 
-Открой картинку, перетащи её в окно или вставь из буфера обмена. При запуске без файла появится демо с Сатурном. Его можно экспортировать так же, как своё изображение.
+## Install on Arch Linux or CachyOS
 
-## Разрешение и язык
+Download the x86-64 package from [Releases](https://github.com/chelseakastor/ASCIIGun/releases/latest) and run this command in the download directory.
 
-В списке **Разрешение PNG** можно выбрать **Авто**, один из готовых размеров или **Своё разрешение…**. В последнем случае введи ширину и высоту в пикселях и нажми **Применить**. Для редактирования снова выбери этот пункт. Поддерживаются размеры от 32×32 до 7680×4320. На мониторах вне диапазона выбери фиксированный размер.
+```sh
+sudo pacman -U ./asciigun-1.3.0-1-x86_64.pkg.tar.zst
+```
 
-Переключатель **RU / EN** меняет язык без перезапуска. Язык и выбранное разрешение сохраняются в настройках пользователя. Параметр `--lang en` или `--lang ru` меняет язык на один запуск.
+Open **ASCIIGun** from the applications menu or run `asciigun` in a terminal. The standalone executable also requires Qt 6, Qt SVG and DejaVu Sans Mono. If your system uses a different Qt version, build from source using the instructions below.
 
-## Результат
+## Getting started
 
-- **PNG** сохраняет цвет и выбранное разрешение. По умолчанию в окне выбран режим **Авто**. Размер берётся с монитора, на котором находится окно, с учётом масштаба экрана. Если передвинуть окно на другой монитор, разрешение обновится.
-- **TXT** содержит пробелы, печатные символы ASCII и переводы строк LF. Для просмотра выбери моноширинный шрифт и отключи перенос строк.
-- **Заполнить экран** обрезает лишнее. **Вместить целиком** сохраняет всю картинку с полями. Для сдвига кадра потяни изображение мышью. При просмотре 100% перетаскивание двигает область просмотра.
+The app starts in English. Switch between English and Russian in the toolbar. Drop an image into the window, open a file with Ctrl+O or paste an image with Ctrl+V. Drag to reposition the image. Press Space to compare the original with the rendered artwork. At 100% zoom, dragging pans the preview.
 
-Для каждого знака программа измеряет заполнение шести участков растрового изображения шрифта DejaVu Sans Mono. Она сравнивает яркость и форму этих участков с фрагментом исходника и выбирает один из 95 печатных символов ASCII. Выбор шрифта в текстовом редакторе может изменить вид результата.
+**PNG resolution** starts in **Auto** mode. It follows the monitor that displays the window and accounts for display scaling. Select **Custom resolution…** to enter a width and height in pixels, from 32×32 to 7680×4320. Select that entry again to edit the dimensions. The app remembers your language and resolution.
 
-| Ячейка | Сетка для 2560×1080 |
+Use **Copy** or Ctrl+C to copy plain ASCII. Save a PNG with Ctrl+S or a TXT file with Ctrl+Shift+S. View text with a monospace font and line wrapping turned off. The output grid depends on the cell size. At 2560×1080, the default 4×8 cells give 640 columns and 135 lines.
+
+**Invert** (Ctrl+I) reverses character brightness in both PNG and plain text. Click again to turn it off. **Reset** keeps your chosen image and resolution, disables inversion and restores the starting settings.
+
+| Setting | Default |
 | --- | --- |
-| 4×8 | 640×135 |
-| 5×10 | 512×108 |
-| 6×12 | 426×90 |
-| 8×16 | 320×67 |
-| 10×20 | 256×54 |
+| Cell size | 4 × 8 pixels |
+| Palette | Silver |
+| Framing | Fill frame |
+| Contrast | 80% |
+| Brightness | −25% |
+| Edge enhancement | 200% |
+| Zoom | 100% |
 
-Если ячейки не делят ширину или высоту нацело, программа центрирует сетку и оставляет по краям небольшие поля.
+## Build and run
 
-## Установка на Arch Linux и CachyOS
-
-Для готового локального пакета из каталога с файлом выполни
-
-```sh
-sudo pacman -U ./asciigun-1.2.0-1-x86_64.pkg.tar.zst
-```
-
-В меню приложений появится ASCIIGun. Для самостоятельной сборки пакета из корня проекта нужны base-devel, qt6-base, qt6-svg и ttf-dejavu. Поддержку WebP добавляет qt6-imageformats.
-
-```sh
-cd packaging/arch
-makepkg -si
-```
-
-PKGBUILD берёт исходники из текущего дерева проекта. Команда makepkg без ключа -i только создаёт пакет.
-
-## Сборка без установки
-
-Нужны компилятор C++17, GNU Make, pkg-config, Qt 6 Widgets и Concurrent, а также шрифт DejaVu Sans Mono. Проверено на CachyOS x86_64 с Qt 6.12.1. Запусти из корня проекта
+Install a C++17 compiler, GNU Make, pkg-config, Qt 6 Widgets, Concurrent, Qt SVG and DejaVu Sans Mono. On Arch Linux or CachyOS, use the PKGBUILD from this checkout by running `makepkg -si` in `packaging/arch`. For a local build from the repository root, run
 
 ```sh
 make -j4
@@ -59,34 +46,16 @@ make check
 ./build/asciigun
 ```
 
-Тесты проверяют интерфейс через платформу Qt offscreen, вставку и копирование, работу с PNG и TXT, размеры сетки и обработку некорректных параметров.
+## Command line
 
-## Клавиши
-
-| Действие | Сочетание |
-| --- | --- |
-| Открыть / вставить | Ctrl+O / Ctrl+V |
-| Скопировать ASCII | Ctrl+C |
-| Сравнить с оригиналом | Пробел |
-| Просмотр 100% | Ctrl+1 |
-| Сохранить PNG / TXT | Ctrl+S / Ctrl+Shift+S |
-
-## Командная строка
-
-При заданном пути экспорта графический сеанс не нужен. В командной строке без `--size` используется 2560×1080. Если программа не установлена, замени `asciigun` на `./build/asciigun`.
+Export works without a graphical session. The default CLI canvas is 2560×1080. The output paths are overwritten. Use `--lang en` or `--lang ru` to override the saved language for one launch.
 
 ```sh
-asciigun photo.jpg --png wallpaper.png --txt artwork.txt
-asciigun photo.jpg --size 2560x1080 --cell 4 --fit --color source --png detail.png
 asciigun --help
+asciigun photo.jpg --invert --txt inverted.txt
+asciigun photo.jpg --size 3440x1440 --fit --color ice --png wallpaper.png --txt art.txt
 ```
 
-Палитры доступны по именам `silver`, `source`, `green`, `amber`, `paper` и `ice`. Для CLI размер PNG можно задать от 32×32 до 7680×4320. Указанные выходные файлы перезаписываются. Для пакетного преобразования JPEG в отдельную папку можно использовать Bash.
+## Artwork
 
-```bash
-mkdir -p results
-for f in ./*.jpg; do
-  [ -f "$f" ] || continue
-  asciigun "$f" --png "results/${f%.jpg}.png" --txt "results/${f%.jpg}.txt"
-done
-```
+The bundled `data/default.jpg` illustration is signed by ULUP (@ULUP_MH). ASCIIGun embeds the original JPEG with its artist credit intact.

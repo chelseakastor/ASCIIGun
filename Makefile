@@ -29,7 +29,7 @@ clean:
 build/gui-test: tests/gui.cpp build/resources.o build/render.o build/window.o
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++17 -fPIC $(shell pkg-config --cflags $(QT)) $(LDFLAGS) -o $@ $^ $(shell pkg-config --libs $(QT))
 
-build/resources.o: data/resources.qrc $(wildcard data/*.svg)
+build/resources.o: data/resources.qrc data/default.jpg $(wildcard data/*.svg)
 	@mkdir -p build
 	$(RCC) $< -o build/resources.cpp
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++17 -fPIC -c build/resources.cpp -o $@

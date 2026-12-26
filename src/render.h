@@ -4,9 +4,9 @@
 
 struct Options {
   QSize size{2560, 1080};
-  int cell = 5, palette = 0, contrast = 112, brightness = 0, edge = 45,
+  int cell = 4, palette = 0, contrast = 80, brightness = -25, edge = 200,
       zoom = 100;
-  bool fit = false;
+  bool fit = false, invert = false;
   QPointF offset;
 };
 struct Result {

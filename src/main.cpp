@@ -33,7 +33,7 @@ int main(int argc, char **argv) {
   QApplication app(argc, argv);
   app.setApplicationName("asciigun");
   app.setApplicationDisplayName("ASCIIGun");
-  app.setApplicationVersion("1.2.0");
+  app.setApplicationVersion("1.3.0");
   app.setDesktopFileName("asciigun");
   QString code = savedLanguage();
   const auto argsList = app.arguments();
@@ -69,7 +69,9 @@ int main(int argc, char **argv) {
        {"cell",
         t("Ширина знака в пикселях. Высота вдвое больше.",
           "Cell width in pixels. Height is twice the width."),
-        "4|5|6|8|10", "5"},
+        "4|5|6|8|10", QString::number(Options{}.cell)},
+       {"invert",
+        t("Инвертировать яркость символов.", "Invert character brightness.")},
        {"fit", t("Вместить всё изображение вместо заполнения кадра.",
                  "Fit the entire image inside the frame.")},
        {"color", t("Вариант окраски PNG.", "PNG color palette."),
@@ -86,8 +88,8 @@ int main(int argc, char **argv) {
     return error(t("Укажи одно изображение.", "Specify one image."));
   QString file = args.value(0);
   if (!p.isSet("txt") && !p.isSet("png")) {
-    if (p.isSet("fit") || p.isSet("size") || p.isSet("cell") ||
-        p.isSet("color"))
+    if (p.isSet("invert") || p.isSet("fit") || p.isSet("size") ||
+        p.isSet("cell") || p.isSet("color"))
       return error(t("Для опций конвертации укажи --png или --txt.",
                      "Use --png or --txt for conversion options."));
     t.detach();
@@ -113,6 +115,7 @@ int main(int argc, char **argv) {
           p.value("color"));
   if (opt.palette < 0)
     return error(t("Неизвестная палитра.", "Unknown palette."));
+  opt.invert = p.isSet("invert");
   opt.fit = p.isSet("fit");
   auto png = p.value("png"), txt = p.value("txt");
   if ((p.isSet("png") && png.isEmpty()) || (p.isSet("txt") && txt.isEmpty()))

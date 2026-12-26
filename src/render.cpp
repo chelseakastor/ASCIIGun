@@ -1,65 +1,15 @@
 #include "render.h"
 #include <QImageReader>
 #include <QPainter>
-#include <QPainterPath>
-#include <QRandomGenerator>
 #include <QSaveFile>
 #include <algorithm>
 #include <array>
 #include <cmath>
 
 QImage demo() {
-  QImage image(2560, 1080, QImage::Format_RGB32);
-  image.fill(QColor("#030711"));
-  QPainter p(&image);
-  p.setRenderHint(QPainter::Antialiasing);
-  QRandomGenerator rng(123);
-  for (int i = 0; i < 2300; ++i) {
-    auto x = rng.bounded(2560), y = rng.bounded(1080);
-    int r = 1 + int(7 * std::pow(rng.generateDouble(), 5));
-    QColor c(219, 246, 255, 90 + rng.bounded(165));
-    p.fillRect(x, y, r, r, c);
-    if (r == 7 && i % 4 == 0) {
-      p.fillRect(x - 13, y + 2, 33, 3, c);
-      p.fillRect(x + 2, y - 13, 3, 33, c);
-    }
-  }
-  p.translate(1280, 540);
-  p.rotate(-15);
-  auto rings = [&](int angle) {
-    for (int i = 472; i < 1010; i += 3) {
-      if ((i > 740 && i < 790) || (i > 908 && i < 931))
-        continue;
-      p.setOpacity((.3 + rng.generateDouble() * .65) * (i < 574   ? .4
-                                                        : i > 936 ? .6
-                                                                  : 1.));
-      p.setPen(QPen(i > 765 ? QColor("#85d5ff") : QColor("#ffe6c3"), 3));
-      p.drawArc(QRectF(-i, -i * .21, 2 * i, i * .42), angle * 16, 180 * 16);
-    }
-    p.setOpacity(1);
-  };
-  rings(0);
-  p.save();
-  QPainterPath path;
-  path.addEllipse(QPointF(0, 0), 390, 390);
-  p.setClipPath(path);
-  p.fillRect(-400, -400, 800, 800, QColor("#e7b778"));
-  for (int y = -500; y < 400; y += 4) {
-    p.setOpacity(.13 + rng.generateDouble() * .17 + .12 * std::sin(y / 17.));
-    p.setPen(
-        QPen(y < -175 || y > 160 ? QColor("#17324f") : QColor("#fff4d8"), 5));
-    p.drawArc(QRect(-410, y - 85, 820, 170), 180 * 16, 180 * 16);
-  }
-  p.setOpacity(1);
-  QRadialGradient grad(-195, -233, 570);
-  grad.setColorAt(0, QColor(255, 244, 227, 240));
-  grad.setColorAt(.5, QColor(241, 194, 163, 25));
-  grad.setColorAt(.86, QColor(3, 8, 27, 249));
-  grad.setColorAt(1, QColor(12, 25, 50));
-  p.fillRect(-400, -400, 800, 800, grad);
-  p.restore();
-  rings(180);
-  p.end();
+  QImage image(":/default.jpg");
+  if (image.isNull())
+    qFatal("Unable to decode embedded default.jpg");
   return image;
 }
 
@@ -217,7 +167,7 @@ Result render(const QImage &image, Options o) {
                                         o.contrast * .01f +
                                     .5f + o.brightness * .01f,
                                 0.f, 1.f);
-        values[k] = paper ? 1 - value : value;
+        values[k] = (paper != o.invert) ? 1 - value : value;
         avg += values[k];
         if (o.palette == 1) {
           R += qRed(pixel[i]);
@@ -232,7 +182,8 @@ Result render(const QImage &image, Options o) {
       QRgb fg = ink[o.palette];
       if (o.palette == 1) {
         int m = std::max({1, R, G, B});
-        fg = qRgb(R * 255 / m, G * 255 / m, B * 255 / m);
+        fg = (R || G || B) ? qRgb(R * 255 / m, G * 255 / m, B * 255 / m)
+                           : ink[0];
       }
       auto blend = [](int a, int b, int opacity) {
         return b + (a - b) * opacity / 255;

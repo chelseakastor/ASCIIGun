@@ -1,5 +1,7 @@
 <RCC><qresource prefix="/">
   <file>asciigun.svg</file>
+  <file>default.jpg</file>
+  <file>invert.svg</file>
   <file>compare.svg</file>
   <file>copy.svg</file>
   <file>down.svg</file>
