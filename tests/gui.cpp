@@ -2,7 +2,21 @@
 #include <QtWidgets>
 #include <memory>
 
+class ButtonEvents : public QObject {
+public:
+  int changes = 0;
+  bool eventFilter(QObject *, QEvent *event) override {
+    if (event->type() == QEvent::EnabledChange)
+      changes++;
+    return false;
+  }
+};
+
 int main(int argc, char **argv) {
+  QTemporaryDir tmp;
+  if (!tmp.isValid())
+    return 10;
+  qputenv("XDG_CONFIG_HOME", tmp.path().toUtf8());
   QApplication app(argc, argv);
   std::unique_ptr<QWidget> win(createWindow({}));
   win->resize(1360, 915);
@@ -13,9 +27,8 @@ int main(int argc, char **argv) {
     for (auto *b : win->findChildren<QPushButton *>())
       if (b->accessibleName() == label)
         return b;
-    qFatal("Missing action");
+    qFatal("Missing action: %s", qPrintable(label));
   };
-  auto copy = button("Копировать");
   auto sync = [&] {
     QElapsedTimer clock;
     clock.start();
@@ -24,16 +37,94 @@ int main(int argc, char **argv) {
       if (clock.elapsed() > 15000)
         qFatal("Renderer timed out");
       QThread::msleep(3);
-    } while (!copy->isEnabled());
+    } while (win->property("rendering").toBool());
     app.processEvents();
   };
   sync();
-  if (argc == 2 && !win->grab().save(QString::fromLocal8Bit(argv[1])))
+  auto copy = button("Копировать");
+  auto res = win->findChild<QComboBox *>("resolution");
+  auto lang = win->findChild<QComboBox *>("language");
+  auto choose = [&](int i) {
+    res->setCurrentIndex(i);
+    res->activated(i);
+    sync();
+  };
+  auto pixels = win->screen()->size() * win->windowHandle()->devicePixelRatio();
+  qInfo() << "Auto" << res->currentData().toSize() << "Display" << pixels;
+  if (res->currentIndex() != 0 || res->currentData().toSize() != pixels)
+    return 5;
+  if (argc > 1 && !win->grab().save(QString::fromLocal8Bit(argv[1])))
     return 1;
+  lang->setCurrentIndex(1);
+  sync();
+  if (button("Copy") != copy ||
+      button("Open")->shortcut() != QKeySequence("Ctrl+O"))
+    return 6;
+  if (argc > 2 && !win->grab().save(QString::fromLocal8Bit(argv[2])))
+    return 1;
+  QTimer::singleShot(100, [&] {
+    auto d = qobject_cast<QDialog *>(app.activeModalWidget());
+    if (!d || d->windowTitle() != "Custom resolution")
+      qFatal("Missing size dialog");
+    d->findChild<QSpinBox *>("width")->setValue(1377);
+    d->findChild<QSpinBox *>("height")->setValue(791);
+    if (argc > 3)
+      d->grab().save(QString::fromLocal8Bit(argv[3]));
+    d->findChild<QPushButton *>("primary")->click();
+  });
+  choose(1);
+  copy->click();
+  auto custom = app.clipboard()->text().split('\n');
+  if (custom.size() != 79 || custom.at(0).size() != 275 ||
+      res->currentData().toSize() != QSize(1377, 791))
+    return 7;
+  QTimer::singleShot(
+      0, [&] { qobject_cast<QDialog *>(app.activeModalWidget())->reject(); });
+  choose(1);
+  if (res->currentData().toSize() != QSize(1377, 791))
+    return 8;
+  win.reset(createWindow({}));
+  win->show();
+  sync();
+  copy = button("Copy");
+  res = win->findChild<QComboBox *>("resolution");
+  if (res->currentData().toSize() != QSize(1377, 791))
+    return 9;
+  win->findChild<QComboBox *>("language")->setCurrentIndex(0);
+  choose(0);
+  choose(res->findData(QSize(2560, 1080)));
   copy->click();
   auto lines = app.clipboard()->text().split('\n');
   if (lines.size() != 108 || lines.first().size() != 512)
     return 2;
+  ButtonEvents events;
+  for (auto b : win->findChildren<QPushButton *>())
+    b->installEventFilter(&events);
+  for (auto slider : win->findChildren<QSlider *>())
+    if (slider->maximum() == 500)
+      slider->setValue(190);
+  sync();
+  copy->click();
+  QString previous = app.clipboard()->text();
+  auto view = win->findChild<QWidget *>("preview");
+  auto mouse = [&](QEvent::Type type, int x) {
+    QMouseEvent event(type, QPointF(x, 100), QPointF(x, 100),
+                      type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
+                      type == QEvent::MouseButtonRelease ? Qt::NoButton
+                                                         : Qt::LeftButton,
+                      Qt::NoModifier);
+    app.sendEvent(view, &event);
+  };
+  mouse(QEvent::MouseButtonPress, 40);
+  for (int i = 1; i <= 60; i++)
+    mouse(QEvent::MouseMove, 40 + 3 * i);
+  mouse(QEvent::MouseButtonRelease, 220);
+  copy->click();
+  sync();
+  QString queued = app.clipboard()->text();
+  copy->click();
+  if (events.changes || queued == previous || queued != app.clipboard()->text())
+    return 11;
   button("Оригинал")->click();
   button("100%")->click();
   QImage img(100, 50, QImage::Format_RGB32);
@@ -41,7 +132,7 @@ int main(int argc, char **argv) {
   app.clipboard()->setImage(img);
   button("Вставить")->click();
   for (auto c : win->findChildren<QComboBox *>())
-    if (c->itemData(0).toInt() == 4)
+    if (c->accessibleName() == "Размер символа")
       c->setCurrentIndex(0);
   sync();
   copy->click();

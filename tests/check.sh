@@ -5,6 +5,12 @@ app=$(realpath "$1")
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
+"$app" --lang en --help > help.en
+grep -q "Convert images to ASCII" help.en
+"$app" --lang ru --help > help.ru
+grep -q "Конвертер изображений" help.ru
+"$app" --size 1377x791 --png custom.png
+[[ $(od -An -tx1 -j16 -N8 custom.png | tr -d ' \n') == 0000056100000317 ]]
 "$app" --png demo.png --txt demo.txt
 [[ $(od -An -tx1 -j16 -N8 demo.png | tr -d ' \n') == 00000a0000000438 ]]
 awk 'length!=512 || /[^ -~]/{exit 1} END{if(NR!=108) exit 1}' demo.txt

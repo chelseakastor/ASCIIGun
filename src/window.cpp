@@ -1,11 +1,15 @@
 #include "window.h"
 #include "render.h"
+#include "resolution.h"
 #include <QtConcurrent/QtConcurrentRun>
 #include <QtWidgets>
 
 namespace {
 const char sheet[] = R"(
-QWidget#studio { background-color:#14171d; }
+QWidget#studio, QDialog#sizeDialog {background-color:#14171d;}
+QWidget#studio QSpinBox {background:#20242d; border:1px solid #394355;padding:8px 10px;border-radius:6px;min-width:110px;}
+QWidget#studio QSpinBox:focus {border-color:#90caff;}
+QWidget#studio QComboBox#language {padding:7px 26px 7px 12px;min-width:24px;}
 QWidget#studio QWidget {font-family:"Noto Sans",sans-serif;font-size:14px;color:#e3e8f0;}
 QWidget#studio QLabel, QWidget#studio QSlider {background:transparent;border:0;}
 QWidget#studio QLabel#brand {font-size:21px;font-weight:750;color:#f3f6fc;}
@@ -46,6 +50,7 @@ public:
   QPoint anchor;
   Preview() {
     setMinimumSize(360, 190);
+    setObjectName("preview");
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     setCursor(Qt::OpenHandCursor);
   }
@@ -99,6 +104,15 @@ public:
 };
 
 class Window : public QWidget {
+  Language t;
+  ResolutionBox *resolution = nullptr;
+  QComboBox *language = new QComboBox;
+  QPushButton *load, *clip, *reset;
+  QLabel *shortcuts;
+  QLabel *titles[8]{};
+  bool demoSource = true;
+  enum class Action { Copy, Txt, Png };
+  QList<Action> pending;
   QImage source;
   QString path;
   Result result;
@@ -108,15 +122,117 @@ class Window : public QWidget {
   Preview *preview = new Preview;
   QLabel *fileName = new QLabel, *stats = new QLabel, *hint = new QLabel;
   QPushButton *original, *actual, *png, *txt, *copy;
-  QComboBox *resolution, *cell, *palette, *fit;
+  QComboBox *cell, *palette, *fit;
   QSlider *contrast, *brightness, *edge, *zoom;
 
+  void updateLabel() {
+    QString name =
+        path.isEmpty()
+            ? (demoSource ? t("Сатурн   ·   Демо", "Saturn   ·   Demo")
+                          : t("Буфер обмена", "Clipboard"))
+            : QFileInfo(path).fileName();
+    fileName->setText(fontMetrics().elidedText(name, Qt::ElideMiddle, 200));
+    fileName->setToolTip(name);
+  }
+  void updateStats() {
+    if (result.png.isNull())
+      return;
+    const auto w = result.png.width(), h = result.png.height();
+    stats->setText(t("%1 × %2 px    /    %3 × %4 знаков",
+                     "%1 × %2 px    /    %3 × %4 characters")
+                       .arg(w)
+                       .arg(h)
+                       .arg(w / opt.cell)
+                       .arg(h / (2 * opt.cell)));
+  }
+  void translate() {
+    auto button = [](QPushButton *b, QString label) {
+      auto key = b->shortcut();
+      b->setText(" " + label);
+      b->setAccessibleName(label);
+      b->setShortcut(key);
+    };
+    button(load, t("Открыть", "Open"));
+    button(clip, t("Вставить", "Paste"));
+    button(copy, t("Копировать", "Copy"));
+    button(original, t("Оригинал", "Original"));
+    button(reset, t("Сбросить", "Reset"));
+    language->setAccessibleName(t("Язык", "Language"));
+    language->setToolTip("Русский / English");
+    auto names = QStringList{t("Разрешение PNG", "PNG resolution"),
+                             t("Размер символа", "Cell size"),
+                             t("Палитра PNG", "PNG palette"),
+                             t("Кадрирование", "Framing"),
+                             t("Контраст", "Contrast"),
+                             t("Яркость", "Brightness"),
+                             t("Усиление контуров", "Edge enhancement"),
+                             t("Увеличение", "Zoom")};
+    const QList<QWidget *> controls{resolution, cell,       palette, fit,
+                                    contrast,   brightness, edge,    zoom};
+    for (int i = 0; i < 8; i++) {
+      titles[i]->setText(names[i]);
+      controls[i]->setAccessibleName(names[i]);
+    }
+    resolution->translate();
+    auto items = [](QComboBox *box, const QStringList &names) {
+      for (int i = 0; i < names.size(); i++)
+        box->setItemText(i, names.at(i));
+    };
+    items(cell, {t("4 × 8   ·   Максимум", "4 × 8   ·   Maximum"),
+                 t("5 × 10   ·   Детально", "5 × 10   ·   Detailed"),
+                 t("6 × 12   ·   Средне", "6 × 12   ·   Medium"),
+                 t("8 × 16   ·   Крупно", "8 × 16   ·   Large"),
+                 t("10 × 20   ·   Плакат", "10 × 20   ·   Poster")});
+    items(palette,
+          {t("Серебро", "Silver"), t("Цвет оригинала", "Source colors"),
+           t("Терминал", "Terminal"), t("Янтарь", "Amber"),
+           t("Бумага", "Paper"), t("Лёд", "Ice")});
+    items(fit, {t("Заполнить экран", "Fill frame"),
+                t("Вместить целиком", "Fit entire image")});
+    hint->setText(t("Перетащи фото в окно или вставь из буфера.",
+                    "Drop an image here or paste from the clipboard."));
+    shortcuts->setText(
+        t("Ctrl+O   Открыть     ·     Ctrl+S   PNG     ·     Пробел   Сравнить",
+          "Ctrl+O   Open     ·     Ctrl+S   PNG     ·     Space   Compare"));
+    updateLabel();
+    updateStats();
+  }
+  void showEvent(QShowEvent *e) override {
+    QWidget::showEvent(e);
+    if (auto handle = windowHandle()) {
+      connect(handle, &QWindow::screenChanged, resolution,
+              &ResolutionBox::updateScreen, Qt::UniqueConnection);
+      resolution->updateScreen();
+    }
+  }
+  bool event(QEvent *e) override {
+    bool handled = QWidget::event(e);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+    if (e->type() == QEvent::DevicePixelRatioChange && resolution)
+      QTimer::singleShot(0, resolution, &ResolutionBox::updateScreen);
+#endif
+    return handled;
+  }
+  // An export requested during a drag must use the final frame. Keep the
+  // toolbar interactive instead of toggling its enabled state for every job.
+  void request(Action action) {
+    if (busy) {
+      if (!pending.contains(action))
+        pending.append(action);
+      return;
+    }
+    if (action == Action::Copy) {
+      QApplication::clipboard()->setText(QString::fromLatin1(result.text));
+      hint->setText(t("Текст ASCII скопирован", "ASCII text copied"));
+    } else
+      save(action == Action::Png);
+  }
   void display() {
     preview->image = original->isChecked() ? result.original : result.png;
     preview->update();
   }
   void refresh() {
-    opt.size = resolution->currentData().toSize();
+    opt.size = resolution->output();
     opt.cell = cell->currentData().toInt();
     opt.palette = palette->currentIndex();
     opt.fit = fit->currentIndex() == 1;
@@ -141,8 +257,7 @@ class Window : public QWidget {
     }
     busy = true;
     dirty = false;
-    for (auto b : {png, txt, copy})
-      b->setEnabled(false);
+    setProperty("rendering", true);
     watcher.setFuture(QtConcurrent::run(
         [img = source, o = opt]() { return ::render(img, o); }));
   }
@@ -154,23 +269,20 @@ class Window : public QWidget {
     }
     result = watcher.result();
     display();
-    for (auto b : {png, txt, copy})
-      b->setEnabled(true);
-    int w = opt.size.width(), h = opt.size.height();
-    stats->setText(QString("%1 × %2 px    /    %3 × %4 знаков")
-                       .arg(w)
-                       .arg(h)
-                       .arg(w / opt.cell)
-                       .arg(h / (2 * opt.cell)));
+    setProperty("rendering", false);
+    updateStats();
+    const auto requests = std::exchange(pending, {});
+    for (auto action : requests)
+      request(action);
   }
-  void take(QImage img, const QString &label, const QString &file = {}) {
+  void take(QImage img, const QString &file = {}, bool isDemo = false) {
     if (img.isNull())
       return;
     img.setDevicePixelRatio(1);
     source = img;
     path = file;
-    fileName->setText(fontMetrics().elidedText(label, Qt::ElideMiddle, 200));
-    fileName->setToolTip(label);
+    demoSource = isDemo;
+    updateLabel();
     opt.offset = {};
     preview->pan = {};
     zoom->setValue(100);
@@ -184,10 +296,10 @@ class Window : public QWidget {
     QString err;
     auto img = readImage(file, err);
     if (img.isNull()) {
-      QMessageBox::warning(this, "Ошибка чтения", err);
+      QMessageBox::warning(this, t("Ошибка чтения", "Read error"), err);
       return;
     }
-    take(img, QFileInfo(file).fileName(), file);
+    take(img, file);
   }
   void paste(const QMimeData *mime) {
     if (mime->hasUrls() && !mime->urls().empty() &&
@@ -198,11 +310,11 @@ class Window : public QWidget {
     if (mime->hasImage()) {
       auto img = qvariant_cast<QImage>(mime->imageData());
       if (!img.isNull()) {
-        take(img, "Буфер обмена");
+        take(img);
         return;
       }
     }
-    hint->setText("В буфере нет изображения");
+    hint->setText(t("В буфере нет изображения", "No image on the clipboard"));
   }
   void dragEnterEvent(QDragEnterEvent *e) override {
     if (e->mimeData()->hasUrls() || e->mimeData()->hasImage())
@@ -224,7 +336,7 @@ class Window : public QWidget {
                             .arg(result.png.width())
                             .arg(result.png.height())
                             .arg(ext);
-    QFileDialog dialog(this, "Сохранить результат", suggested,
+    QFileDialog dialog(this, t("Сохранить результат", "Save output"), suggested,
                        isPng ? "PNG (*.png)" : "ASCII (*.txt)");
     dialog.setAcceptMode(QFileDialog::AcceptSave);
     dialog.setDefaultSuffix(ext);
@@ -234,21 +346,23 @@ class Window : public QWidget {
     if (dest.isEmpty())
       return;
     if (!path.isEmpty() && QFileInfo(dest) == QFileInfo(path)) {
-      QMessageBox::warning(this, "Экспорт",
-                           "Выбери другое имя, чтобы сохранить оригинал.");
+      QMessageBox::warning(this, t("Экспорт", "Export"),
+                           t("Выбери другое имя, чтобы сохранить оригинал.",
+                             "Choose another name to keep the original file."));
       return;
     }
     QString err;
     if (!writeOutput(result, dest, isPng, err))
-      QMessageBox::warning(this, "Ошибка записи", err);
+      QMessageBox::warning(this, t("Ошибка записи", "Write error"), err);
     else
-      hint->setText("Сохранено   ·   " +
+      hint->setText(t("Сохранено   ·   ", "Saved   ·   ") +
                     fontMetrics().elidedText(QFileInfo(dest).fileName(),
                                              Qt::ElideMiddle, 300));
   }
 
 public:
-  Window(const QString &file) {
+  Window(const QString &file, QString lang) {
+    t.set(lang.isEmpty() ? savedLanguage() : lang);
     setWindowTitle("ASCIIGun");
     setAcceptDrops(true);
     setObjectName("studio");
@@ -306,16 +420,25 @@ public:
     fileName->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     header->addWidget(fileName);
     header->addStretch();
-    auto load = button(header, "Открыть", "load", "Ctrl+O");
-    auto clip = button(header, "Вставить", "paste", "Ctrl+V");
+    language->setObjectName("language");
+    language->addItem("RU", "ru");
+    language->addItem("EN", "en");
+    language->setItemData(0, "Русский", Qt::ToolTipRole);
+    language->setItemData(1, "English", Qt::ToolTipRole);
+    language->setCurrentIndex(t.english ? 1 : 0);
+    language->setView(new QListView);
+    header->addWidget(language);
     separator(header);
-    copy = button(header, "Копировать", "copy", "Ctrl+C");
+    load = button(header, "", "load", "Ctrl+O");
+    clip = button(header, "", "paste", "Ctrl+V");
+    separator(header);
+    copy = button(header, "", "copy", "Ctrl+C");
     txt = button(header, "TXT", "save", "Ctrl+Shift+S");
     png = button(header, "PNG", "export", "Ctrl+S");
     png->setObjectName("primary");
     root->addWidget(preview, 1);
     auto tools = row();
-    original = button(tools, "Оригинал", "compare", "Space");
+    original = button(tools, "", "compare", "Space");
     actual = button(tools, "100%", "zoom", "Ctrl+1");
     original->setCheckable(true);
     actual->setCheckable(true);
@@ -323,7 +446,7 @@ public:
     separator(tools);
     tools->addWidget(stats);
     tools->addStretch();
-    auto reset = button(tools, "Сбросить", "reset");
+    reset = button(tools, "", "reset");
     for (auto b : {original, actual, reset})
       b->setObjectName("tool");
     auto rule = new QFrame;
@@ -334,38 +457,31 @@ public:
     grid->setHorizontalSpacing(24);
     grid->setVerticalSpacing(9);
     root->addLayout(grid);
-    auto combo = [&](int n, QString label) {
-      auto c = new QComboBox;
-      auto title = new QLabel(label);
+    auto combo = [&](int n, QComboBox *c) {
+      auto title = titles[n] = new QLabel;
       title->setObjectName("caption");
-      c->setAccessibleName(label);
       c->setView(new QListView);
       grid->addWidget(title, 0, n);
       grid->addWidget(c, 1, n);
       grid->setColumnStretch(n, 1);
-      return c;
     };
-    resolution = combo(0, "Разрешение PNG");
-    for (auto sz : {QSize(2560, 1080), QSize(3440, 1440), QSize(3840, 1600),
-                    QSize(5120, 2160), QSize(1920, 1080), QSize(2560, 1440),
-                    QSize(3840, 2160), QSize(1080, 1920), QSize(1080, 1080)})
-      resolution->addItem(QString("%1 × %2").arg(sz.width()).arg(sz.height()),
-                          sz);
-    cell = combo(1, "Размер символа");
-    cell->addItem("4 × 8   ·   Максимум", 4);
-    cell->addItem("5 × 10   ·   Детально", 5);
-    cell->addItem("6 × 12   ·   Средне", 6);
-    cell->addItem("8 × 16   ·   Крупно", 8);
-    cell->addItem("10 × 20   ·   Плакат", 10);
+    resolution = new ResolutionBox(t);
+    combo(0, resolution);
+    cell = new QComboBox;
+    combo(1, cell);
+    for (auto w : {4, 5, 6, 8, 10})
+      cell->addItem("", w);
     cell->setCurrentIndex(1);
-    palette = combo(2, "Палитра PNG");
-    palette->addItems(
-        {"Серебро", "Цвет оригинала", "Терминал", "Янтарь", "Бумага", "Лёд"});
-    fit = combo(3, "Кадрирование");
-    fit->addItems({"Заполнить экран", "Вместить целиком"});
-    auto slider = [&](int n, QString label, int low, int high, int start) {
+    palette = new QComboBox;
+    combo(2, palette);
+    for (int i = 0; i < 6; i++)
+      palette->addItem("");
+    fit = new QComboBox;
+    combo(3, fit);
+    fit->addItems({"", ""});
+    auto slider = [&](int n, int low, int high, int start) {
       auto bar = new QHBoxLayout;
-      auto title = new QLabel(label);
+      auto title = titles[n + 4] = new QLabel;
       title->setObjectName("caption");
       bar->addWidget(title);
       bar->addStretch();
@@ -375,7 +491,7 @@ public:
       grid->setRowMinimumHeight(2, 5);
       grid->addLayout(bar, 3, n);
       auto s = new QSlider(Qt::Horizontal);
-      s->setAccessibleName(label);
+
       s->setRange(low, high);
       s->setValue(start);
       s->setMinimumHeight(22);
@@ -387,23 +503,33 @@ public:
       });
       return s;
     };
-    contrast = slider(0, "Контраст", 40, 240, 112);
-    brightness = slider(1, "Яркость", -80, 80, 0);
-    edge = slider(2, "Усиление контуров", 0, 200, 45);
-    zoom = slider(3, "Увеличение", 100, 500, 100);
+    contrast = slider(0, 40, 240, 112);
+    brightness = slider(1, -80, 80, 0);
+    edge = slider(2, 0, 200, 45);
+    zoom = slider(3, 100, 500, 100);
     auto footer = row();
     footer->addWidget(hint);
     footer->addStretch();
-    auto shortcuts = new QLabel(
-        "Ctrl+O   Открыть     ·     Ctrl+S   PNG     ·     Пробел   Сравнить");
+    shortcuts = new QLabel;
     shortcuts->setObjectName("muted");
     footer->addWidget(shortcuts);
-    hint->setText("Перетащи фото в окно или вставь из буфера.");
+    translate();
+    connect(language, &QComboBox::currentIndexChanged, this, [this] {
+      const auto code = language->currentData().toString();
+      preferences().setValue("language", code);
+      t.set(code);
+      translate();
+    });
     connect(&watcher, &QFutureWatcher<Result>::finished, this,
             [this] { finished(); });
-    for (auto c : {resolution, cell, palette, fit})
+    resolution->updateScreen();
+    resolution->changed = [this] {
+      opt.offset = {};
+      refresh();
+    };
+    for (auto c : {cell, palette, fit})
       connect(c, &QComboBox::currentIndexChanged, this, [this, c] {
-        if (c == resolution || c == fit)
+        if (c == fit)
           opt.offset = {};
         refresh();
       });
@@ -432,26 +558,27 @@ public:
     };
     connect(load, &QPushButton::clicked, this, [this] {
       open(QFileDialog::getOpenFileName(
-          this, "Открыть изображение", {},
-          "Картинки (*.png *.jpg *.jpeg *.webp *.bmp *.gif *.tiff *.avif);;Все "
-          "файлы (*)"));
+          this, t("Открыть изображение", "Open image"), {},
+          t("Картинки", "Images") +
+              " (*.png *.jpg *.jpeg *.webp *.bmp *.gif *.tiff *.avif);;" +
+              t("Все файлы", "All files") + " (*)"));
     });
     connect(clip, &QPushButton::clicked, this,
             [this] { paste(QApplication::clipboard()->mimeData()); });
-    connect(copy, &QPushButton::clicked, this, [this] {
-      QApplication::clipboard()->setText(QString::fromLatin1(result.text));
-      hint->setText("Текст ASCII скопирован");
-    });
-    connect(png, &QPushButton::clicked, this, [this] { save(true); });
-    connect(txt, &QPushButton::clicked, this, [this] { save(false); });
+    connect(copy, &QPushButton::clicked, this,
+            [this] { request(Action::Copy); });
+    connect(png, &QPushButton::clicked, this, [this] { request(Action::Png); });
+    connect(txt, &QPushButton::clicked, this, [this] { request(Action::Txt); });
     resize(1360, 915);
     if (auto screen = QGuiApplication::primaryScreen())
       resize(size().boundedTo(screen->availableGeometry().size() * .92));
-    take(demo(), "Сатурн   ·   Демо");
+    take(demo(), {}, true);
     if (!file.isEmpty())
       open(file);
   }
   ~Window() { watcher.waitForFinished(); }
 };
 } // namespace
-QWidget *createWindow(const QString &file) { return new Window(file); }
+QWidget *createWindow(const QString &file, const QString &lang) {
+  return new Window(file, lang);
+}
