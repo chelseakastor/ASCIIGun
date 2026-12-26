@@ -40,23 +40,57 @@ bool writeOutput(const Result &out, const QString &path, bool png,
 }
 
 namespace {
-// One ink per column. Interpolate in approximately linear light so a blend
-// between two saturated colors does not turn dark in the middle.
-std::vector<QRgb> gradientInks(const Colors &colors, int columns) {
-  std::vector<QRgb> inks(columns);
+// Use a single color per glyph, independent of preview size and zoom.
+QRgb gradientInk(const Colors &colors, double u) {
   const int last = std::clamp(colors.count, 2, 6) - 1;
-  for (int x = 0; x < columns; ++x) {
-    const double u = x / double(std::max(columns - 1, 1));
-    const double position = last * u / (u + (1 - u) * colors.bias);
-    const int index = std::min(int(position), last - 1);
-    const auto a = colors.stops[index], b = colors.stops[index + 1];
-    const double f = position - index;
-    auto mix = [f](int m, int n) {
-      return qRound(std::sqrt(m * m * (1 - f) + n * n * f));
-    };
-    inks[x] = qRgb(mix(qRed(a), qRed(b)), mix(qGreen(a), qGreen(b)),
-                   mix(qBlue(a), qBlue(b)));
+  const double position = last * u / (u + (1 - u) * colors.gradient.bias);
+  const int index = std::min(int(position), last - 1);
+  const auto a = colors.stops[index], b = colors.stops[index + 1];
+  const double f = position - index;
+  // Approximate linear light to keep saturated color transitions bright.
+  auto mix = [f](int m, int n) {
+    return qRound(std::sqrt(m * m * (1 - f) + n * n * f));
+  };
+  return qRgb(mix(qRed(a), qRed(b)), mix(qGreen(a), qGreen(b)),
+              mix(qBlue(a), qBlue(b)));
+}
+
+std::vector<QRgb> gradientInks(const Colors &colors, int cols, int rows) {
+  const auto &g = colors.gradient;
+  const double c = std::cos(g.angle), s = std::sin(g.angle);
+  // Blend pixel and relative coordinates to keep a sweep visible on wide
+  // screens.
+  const double aspect = std::sqrt(cols / (2.0 * rows));
+  auto sample = [&](double x, double y) {
+    const double a = c * x + s * y, b = c * y - s * x;
+    switch (g.shape) {
+    case Gradient::Radial:
+      return std::sqrt(a * a + 1.8 * b * b);
+    case Gradient::Wave:
+      return a + .2 * std::sin(g.twist * b);
+    case Gradient::Spiral: {
+      // Rotate progressively with radius, fading the twist at the center.
+      const double r = std::sqrt(a * a + b * b + .012);
+      return (a * std::cos(g.twist * r) + b * std::sin(g.twist * r)) / r;
+    }
+    default:
+      return a;
+    }
+  };
+  std::vector<double> field(cols * rows);
+  for (int y = 0; y < rows; ++y) {
+    double v = y / double(std::max(rows - 1, 1)) - g.center.y();
+    for (int x = 0; x < cols; ++x) {
+      double u = x / double(std::max(cols - 1, 1)) - g.center.x();
+      field[y * cols + x] = sample(u * aspect, v / aspect);
+    }
   }
+  // Normalize over the actual canvas so all the chosen stops are represented.
+  const auto [low, high] = std::minmax_element(field.begin(), field.end());
+  const double span = std::max(*high - *low, 1e-12);
+  std::vector<QRgb> inks(field.size());
+  for (size_t i = 0; i < field.size(); ++i)
+    inks[i] = gradientInk(colors, (field[i] - *low) / span);
   return inks;
 }
 struct Glyph {
@@ -139,7 +173,7 @@ Result render(const QImage &image, Options o) {
   const bool paper = colors.paper;
   const bool source = colors.mode == ColorMode::Source;
   const auto gradient = colors.mode == ColorMode::Gradient
-                            ? gradientInks(colors, cols)
+                            ? gradientInks(colors, cols, rows)
                             : std::vector<QRgb>{};
   QRgb bg = paper                            ? 0xfffafaf5
             : colors.mode == ColorMode::Mono ? 0xff060606
@@ -213,7 +247,7 @@ Result render(const QImage &image, Options o) {
       } else if (colors.mode == ColorMode::Mono)
         fg = 0xffffffff;
       else if (colors.mode == ColorMode::Gradient)
-        fg = gradient[x];
+        fg = gradient[y * cols + x];
       auto blend = [](int a, int b, int opacity) {
         return b + (a - b) * opacity / 255;
       };

@@ -11,7 +11,7 @@ ASCIIGun is an offline image-to-ASCII converter for Linux built with Qt 6 and C+
 Download the x86-64 package from [Releases](https://github.com/chelseakastor/ASCIIGun/releases/latest) and run this command in the download directory.
 
 ```sh
-sudo pacman -U ./asciigun-1.4.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./asciigun-1.4.1-1-x86_64.pkg.tar.zst
 ```
 
 Open **ASCIIGun** from the applications menu or run `asciigun` in a terminal. The standalone executable also requires Qt 6, Qt SVG and DejaVu Sans Mono. If your system uses a different Qt version, build from source using the instructions below.
@@ -26,7 +26,7 @@ Use **Copy** or Ctrl+C to copy plain ASCII. Save a PNG with Ctrl+S or a TXT file
 
 **PNG palette** controls the preview and PNG export. **Color** uses the source image's hues. **Black & white** renders white characters on a dark background. In **Solid color**, click the swatch beside the selector to choose a color or enter a hex value.
 
-**Gradient** blends two to six colors from left to right. Click a swatch to preview changes. Cancel restores the previous color. The shuffle button rearranges the active colors and varies the transition widths. The solid color and gradient keep their own settings while you switch modes.
+**Gradient** blends two to six colors from left to right. Click a swatch to preview changes. Cancel restores the previous color. Shuffle rearranges your colors and randomly picks an angled sweep, radial blend, wave or spiral. Each click also varies the angle and transition widths. The pattern stays fixed while you reframe the image or export it. Press Ctrl+Z to step back through up to 32 shuffles. Editing a gradient color or changing the color count clears this history. The solid color and gradient keep their own settings while you switch modes.
 
 **Invert** (Ctrl+I) reverses character brightness in both PNG and plain text. Click again to turn it off. **Reset** keeps your chosen image and resolution, disables inversion and restores the starting settings.
 

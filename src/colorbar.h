@@ -9,6 +9,7 @@
 class ColorBar : public QWidget {
   const Language &t;
   Colors state;
+  QList<Colors> history;
   QComboBox *mode = new QComboBox;
   QComboBox *count = new QComboBox;
   QPushButton *solid = new QPushButton;
@@ -104,6 +105,8 @@ class ColorBar : public QWidget {
     const auto selected = dialog.exec() == QDialog::Accepted
                               ? dialog.selectedColor().rgb()
                               : saved;
+    if (i >= 0 && selected != saved)
+      history.clear();
     if (color(i) != selected) {
       color(i) = selected;
       notify();
@@ -111,13 +114,23 @@ class ColorBar : public QWidget {
   }
   void mix() {
     auto &rng = *QRandomGenerator::global();
+    if (history.size() >= 32)
+      history.removeFirst();
+    history.append(state);
     const auto before = state.stops;
     auto first = state.stops.begin(), last = first + state.count;
     std::shuffle(first, last, rng);
     if (state.stops == before)
       std::rotate(first, first + 1, last);
-    // Keep the end colors anchored but vary the blend even with two colors.
-    state.bias = 0.68 + 0.79 * rng.generateDouble();
+    // Sample once per click. Subsequent renders and exports reuse the same
+    // field.
+    auto &g = state.gradient;
+    g.shape = Gradient::Shape((int(g.shape) + rng.bounded(1, 4)) % 4);
+    g.angle = 6.283185307179586 * rng.generateDouble();
+    g.center = {.24 + .52 * rng.generateDouble(),
+                .24 + .52 * rng.generateDouble()};
+    g.bias = .68 + .79 * rng.generateDouble();
+    g.twist = (rng.bounded(2) ? 1 : -1) * (5.0 + 6.0 * rng.generateDouble());
     notify();
   }
 
@@ -127,6 +140,7 @@ public:
   Colors colors() const { return state; }
   void reset() {
     QSignalBlocker blockMode(mode), blockCount(count);
+    history.clear();
     state = Colors{};
     mode->setCurrentIndex(int(state.mode));
     count->setCurrentIndex(state.count - 2);
@@ -143,7 +157,11 @@ public:
     label->setText(t("Цветов", "Colors"));
     count->setAccessibleName(t("Количество цветов", "Color count"));
     shuffle->setAccessibleName(t("Перемешать цвета", "Shuffle colors"));
-    for (auto button : QList<QWidget *>{mode, count, shuffle})
+    shuffle->setToolTip(t("Перемешать цвета и изменить форму градиента\nCtrl+Z "
+                          "— вернуть предыдущий вариант",
+                          "Shuffle colors and change gradient shape\nCtrl+Z to "
+                          "restore the previous gradient"));
+    for (auto button : QList<QWidget *>{mode, count})
       button->setToolTip(button->accessibleName());
     drawChips();
   }
@@ -203,9 +221,20 @@ public:
       notify();
     });
     connect(count, &QComboBox::currentIndexChanged, this, [this](int) {
+      history.clear();
       state.count = count->currentData().toInt();
       notify();
     });
     connect(shuffle, &QPushButton::clicked, this, [this] { mix(); });
+    auto undo = new QShortcut(QKeySequence("Ctrl+Z"), shuffle);
+    undo->setObjectName("undoShuffle");
+    connect(undo, &QShortcut::activated, this, [this] {
+      if (state.mode != ColorMode::Gradient || history.isEmpty())
+        return;
+      const auto previous = history.takeLast();
+      state.stops = previous.stops;
+      state.gradient = previous.gradient;
+      notify();
+    });
   }
 };

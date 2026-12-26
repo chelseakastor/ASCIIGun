@@ -37,7 +37,7 @@ int main(int argc, char **argv) {
   QApplication app(argc, argv);
   app.setApplicationName("asciigun");
   app.setApplicationDisplayName("ASCIIGun");
-  app.setApplicationVersion("1.4.0");
+  app.setApplicationVersion("1.4.1");
   app.setDesktopFileName("asciigun");
   QString code = savedLanguage();
   const auto argsList = app.arguments();

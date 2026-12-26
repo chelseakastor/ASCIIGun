@@ -1,3 +1,4 @@
+#include "../src/render.h"
 #include "../src/window.h"
 #include <QtWidgets>
 #include <memory>
@@ -18,6 +19,27 @@ int main(int argc, char **argv) {
     return 10;
   qputenv("XDG_CONFIG_HOME", tmp.path().toUtf8());
   QApplication app(argc, argv);
+  // Every shape must color the same glyph grid reproducibly in two dimensions.
+  Options opt;
+  opt.size = QSize(256, 128);
+  opt.colors.mode = ColorMode::Gradient;
+  opt.colors.count = 6;
+  opt.colors.gradient.angle = .85;
+  opt.colors.gradient.twist = -8;
+  QImage white(opt.size, QImage::Format_RGB32);
+  white.fill(Qt::white);
+  const auto baseline = render(white, Options{Colors{}, opt.size});
+  QImage previousShape;
+  for (auto shape :
+       {Gradient::Linear, Gradient::Radial, Gradient::Wave, Gradient::Spiral}) {
+    opt.colors.gradient.shape = shape;
+    const auto sample = render(white, opt);
+    if (sample.text != baseline.text || sample.png == previousShape ||
+        sample.png != render(white, opt).png ||
+        sample.png.copy(0, 0, 256, 8) == sample.png.copy(0, 120, 256, 8))
+      return 29;
+    previousShape = sample.png;
+  }
   std::unique_ptr<QWidget> win(createWindow({}));
   win->resize(1360, 915);
   win->show();
@@ -148,6 +170,8 @@ int main(int argc, char **argv) {
   for (int n : {2, 6}) {
     count->setCurrentIndex(n - 2);
     sync();
+    const auto preview = win->findChild<QWidget *>("preview");
+    const auto firstFrame = preview->grab().toImage();
     QStringList before = visibleColors();
     if (n == 6 && before.last() != "#FA73AE")
       return 23;
@@ -156,6 +180,22 @@ int main(int argc, char **argv) {
     QStringList after = visibleColors();
     if (before == after)
       return 24;
+    const auto secondFrame = preview->grab().toImage();
+    if (firstFrame == secondFrame)
+      return 30;
+    shuffle->click();
+    sync();
+    auto undo = win->findChild<QShortcut *>("undoShuffle");
+    if (!undo || undo->key() != QKeySequence("Ctrl+Z"))
+      return 31;
+    undo->activated();
+    sync();
+    if (visibleColors() != after || preview->grab().toImage() != secondFrame)
+      return 32;
+    undo->activated();
+    sync();
+    if (visibleColors() != before || preview->grab().toImage() != firstFrame)
+      return 33;
     before.sort();
     after.sort();
     if (before != after)
