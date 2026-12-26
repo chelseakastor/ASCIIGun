@@ -31,6 +31,16 @@ if cmp -s fine.png ice.png; then exit 1; fi
 "$app" demo.png --size 3440x1440 --cell 10 --color paper --txt wide.txt
 awk 'length!=344 {exit 1} END{if(NR!=72) exit 1}' wide.txt
 reject() { if "$app" "$@" 2>/dev/null; then echo "Unexpected success: $*"; exit 1; fi; }
+"$app" --color source --png source.png
+cmp demo.png source.png
+for color in mono '#ff3388' gradient '#0044cc,#ff9933' '#123456,#ff4400,#abcdef,#340056,#123404,#ff2345'; do
+  "$app" --color "$color" --png color.png --txt color.txt
+  cmp demo.txt color.txt
+  if cmp -s demo.png color.png; then exit 1; fi
+done
+reject --color '#abcdef,' --png fail.png
+reject --color '#45678x' --png fail.png
+reject --color '#111111,#222222,#333333,#444444,#555555,#666666,#777777' --png fail.png
 reject demo.png --png ./demo.png
 reject --png bad --txt ./bad
 reject missing.jpg --txt test.txt

@@ -84,6 +84,94 @@ int main(int argc, char **argv) {
     return 16;
   if (argc > 2 && !win->grab().save(QString::fromLocal8Bit(argv[2])))
     return 1;
+  auto mode = win->findChild<QComboBox *>("colorMode");
+  auto count = win->findChild<QComboBox *>("colorCount");
+  auto solid = win->findChild<QPushButton *>("solidInk");
+  auto shuffle = win->findChild<QPushButton *>("shuffle");
+  auto chip = [&](int i) {
+    return win->findChild<QPushButton *>("ink" + QString::number(i));
+  };
+  auto visibleColors = [&] {
+    QStringList list;
+    for (int i = 0; i < 6; i++)
+      if (chip(i)->isVisible())
+        list.append(chip(i)->property("hex").toString());
+    return list;
+  };
+  auto pick = [&](QPushButton *swatch, QColor value, bool accept) {
+    QTimer::singleShot(40, [&] {
+      auto dlg = qobject_cast<QColorDialog *>(app.activeModalWidget());
+      if (!dlg)
+        qFatal("Missing color picker");
+      dlg->setCurrentColor(value);
+      if (swatch->property("hex").toString() != value.name().toUpper())
+        qFatal("Color preview did not update");
+      if (accept)
+        dlg->accept();
+      else
+        dlg->reject();
+    });
+    swatch->click();
+    sync();
+  };
+  if (!mode || mode->count() != 4 || mode->currentText() != "Цветная" ||
+      mode->mapTo(win.get(), QPoint()).y() !=
+          res->mapTo(win.get(), QPoint()).y() ||
+      solid->isVisible() || count->isVisible() || shuffle->isVisible())
+    return 17;
+  mode->setCurrentIndex(1);
+  sync();
+  if (solid->isVisible() || count->isVisible() || !visibleColors().isEmpty())
+    return 18;
+  mode->setCurrentIndex(2);
+  sync();
+  if (!solid->isVisible() || shuffle->isVisible() || !visibleColors().isEmpty())
+    return 19;
+  pick(solid, QColor("#22aaee"), true);
+  pick(solid, Qt::red, false);
+  if (solid->property("hex") != "#22AAEE")
+    return 20;
+  mode->setCurrentIndex(3);
+  sync();
+  if (solid->isVisible() || !shuffle->isVisible() || !count->isVisible() ||
+      shuffle->width() != shuffle->height() || count->count() != 5)
+    return 21;
+  for (int i = 2; i <= 6; i++) {
+    count->setCurrentIndex(i - 2);
+    sync();
+    if (count->currentData() != i || visibleColors().size() != i)
+      return 22;
+  }
+  if (argc > 4 && !win->grab().save(QString::fromLocal8Bit(argv[4])))
+    return 1;
+  pick(chip(5), QColor("#FA73AE"), true);
+  for (int n : {2, 6}) {
+    count->setCurrentIndex(n - 2);
+    sync();
+    QStringList before = visibleColors();
+    if (n == 6 && before.last() != "#FA73AE")
+      return 23;
+    shuffle->click();
+    sync();
+    QStringList after = visibleColors();
+    if (before == after)
+      return 24;
+    before.sort();
+    after.sort();
+    if (before != after)
+      return 25;
+  }
+  copy->click();
+  if (app.clipboard()->text() != initial)
+    return 26;
+  mode->setCurrentIndex(2);
+  sync();
+  if (solid->property("hex") != "#22AAEE")
+    return 27;
+  button("Сбросить")->click();
+  sync();
+  if (mode->currentIndex() || count->isVisible() || solid->isVisible())
+    return 28;
   lang->setCurrentIndex(1);
   sync();
   if (button("Copy") != copy ||

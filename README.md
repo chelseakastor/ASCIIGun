@@ -11,7 +11,7 @@ ASCIIGun is an offline image-to-ASCII converter for Linux built with Qt 6 and C+
 Download the x86-64 package from [Releases](https://github.com/chelseakastor/ASCIIGun/releases/latest) and run this command in the download directory.
 
 ```sh
-sudo pacman -U ./asciigun-1.3.1-1-x86_64.pkg.tar.zst
+sudo pacman -U ./asciigun-1.4.0-1-x86_64.pkg.tar.zst
 ```
 
 Open **ASCIIGun** from the applications menu or run `asciigun` in a terminal. The standalone executable also requires Qt 6, Qt SVG and DejaVu Sans Mono. If your system uses a different Qt version, build from source using the instructions below.
@@ -24,12 +24,16 @@ The app starts in English. Switch between English and Russian in the toolbar. Dr
 
 Use **Copy** or Ctrl+C to copy plain ASCII. Save a PNG with Ctrl+S or a TXT file with Ctrl+Shift+S. View text with a monospace font and line wrapping turned off. The output grid depends on the cell size. At 2560×1080, the default 4×8 cells give 640 columns and 135 lines.
 
+**PNG palette** controls the preview and PNG export. **Color** uses the source image's hues. **Black & white** renders white characters on a dark background. In **Solid color**, click the swatch beside the selector to choose a color or enter a hex value.
+
+**Gradient** blends two to six colors from left to right. Click a swatch to preview changes. Cancel restores the previous color. The shuffle button rearranges the active colors and varies the transition widths. The solid color and gradient keep their own settings while you switch modes.
+
 **Invert** (Ctrl+I) reverses character brightness in both PNG and plain text. Click again to turn it off. **Reset** keeps your chosen image and resolution, disables inversion and restores the starting settings.
 
 | Setting | Default |
 | --- | --- |
 | Cell size | 4 × 8 pixels |
-| Palette | Silver |
+| PNG palette | Color |
 | Framing | Fill frame |
 | Contrast | 80% |
 | Brightness | −25% |
@@ -55,8 +59,11 @@ Export works without a graphical session. The default CLI canvas is 2560×1080. 
 ```sh
 asciigun --help
 asciigun photo.jpg --invert --txt inverted.txt
+asciigun photo.jpg --color '#44ddff,#ff65ad,#ffbc69' --png gradient.png
 asciigun photo.jpg --size 3440x1440 --fit --color ice --png wallpaper.png --txt art.txt
 ```
+
+For `--color`, use `source` (default), `mono`, `gradient`, one quoted `#RRGGBB` value, or two to six comma-separated hex colors. Legacy presets `silver`, `green`, `amber`, `paper` and `ice` are still available on the command line.
 
 ## License and artwork
 

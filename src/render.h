@@ -1,11 +1,23 @@
 #pragma once
 #include <QImage>
 #include <QPointF>
+#include <array>
+
+enum class ColorMode { Source, Mono, Solid, Gradient };
+struct Colors {
+  ColorMode mode = ColorMode::Source;
+  QRgb solid = 0xffffad69;
+  std::array<QRgb, 6> stops{0xff4ce6ff, 0xff9673ff, 0xffff65b1,
+                            0xffffbc69, 0xfffd6464, 0xff55f2cd};
+  int count = 4;
+  double bias = 1.0;
+  bool paper = false;
+};
 
 struct Options {
+  Colors colors;
   QSize size{2560, 1080};
-  int cell = 4, palette = 0, contrast = 80, brightness = -25, edge = 200,
-      zoom = 100;
+  int cell = 4, contrast = 80, brightness = -25, edge = 200, zoom = 100;
   bool fit = false, invert = false;
   QPointF offset;
 };

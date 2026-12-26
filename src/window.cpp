@@ -1,4 +1,5 @@
 #include "window.h"
+#include "colorbar.h"
 #include "render.h"
 #include "resolution.h"
 #include <QtConcurrent/QtConcurrentRun>
@@ -23,6 +24,9 @@ QWidget#studio QPushButton, QWidget#studio QComboBox {
 }
 QWidget#studio QPushButton#tool {background:transparent; border-color:transparent; padding:6px 9px;}
 QWidget#studio QComboBox {padding:8px 32px 8px 12px;}
+QWidget#studio QComboBox#colorCount {padding:6px 26px 6px 10px;}
+QWidget#studio QPushButton[chip="true"] {padding:0px;min-height:0px;font:13px "DejaVu Sans Mono";}
+QWidget#studio QPushButton[chip="true"]:hover {border-color:#90caff;}
 QWidget#studio QComboBox::drop-down {width:32px;border:0;background:transparent;}
 QWidget#studio QComboBox::down-arrow {image:url(:/down.svg);width:16px;height:16px;}
 QWidget#studio QComboBox QAbstractItemView {background:#20242d; color:#f0f3f9;border:1px solid #394355; selection-color:white;selection-background-color:#344b6b;outline:none;}
@@ -122,7 +126,8 @@ class Window : public QWidget {
   Preview *preview = new Preview;
   QLabel *fileName = new QLabel, *stats = new QLabel, *hint = new QLabel;
   QPushButton *original, *actual, *png, *txt, *copy;
-  QComboBox *cell, *palette, *fit;
+  QComboBox *cell, *fit;
+  ColorBar *palette = new ColorBar(t);
   QSlider *contrast, *brightness, *edge, *zoom;
 
   void updateLabel() {
@@ -183,10 +188,7 @@ class Window : public QWidget {
                  t("6 × 12   ·   Средне", "6 × 12   ·   Medium"),
                  t("8 × 16   ·   Крупно", "8 × 16   ·   Large"),
                  t("10 × 20   ·   Плакат", "10 × 20   ·   Poster")});
-    items(palette,
-          {t("Серебро", "Silver"), t("Цвет оригинала", "Source colors"),
-           t("Терминал", "Terminal"), t("Янтарь", "Amber"),
-           t("Бумага", "Paper"), t("Лёд", "Ice")});
+    palette->translate();
     items(fit, {t("Заполнить экран", "Fill frame"),
                 t("Вместить целиком", "Fit entire image")});
     hint->setText(t("Перетащи фото в окно или вставь из буфера.",
@@ -235,7 +237,7 @@ class Window : public QWidget {
     opt.size = resolution->output();
     opt.invert = invert->isChecked();
     opt.cell = cell->currentData().toInt();
-    opt.palette = palette->currentIndex();
+    opt.colors = palette->colors();
     opt.fit = fit->currentIndex() == 1;
     opt.contrast = contrast->value();
     opt.brightness = brightness->value();
@@ -460,10 +462,11 @@ public:
     grid->setHorizontalSpacing(24);
     grid->setVerticalSpacing(9);
     root->addLayout(grid);
-    auto combo = [&](int n, QComboBox *c) {
+    auto combo = [&](int n, QWidget *c) {
       auto title = titles[n] = new QLabel;
       title->setObjectName("caption");
-      c->setView(new QListView);
+      if (auto box = qobject_cast<QComboBox *>(c))
+        box->setView(new QListView);
       grid->addWidget(title, 0, n);
       grid->addWidget(c, 1, n);
       grid->setColumnStretch(n, 1);
@@ -475,14 +478,15 @@ public:
     for (auto w : {4, 5, 6, 8, 10})
       cell->addItem("", w);
     cell->setCurrentIndex(cell->findData(Options{}.cell));
-    palette = new QComboBox;
     combo(2, palette);
-    for (int i = 0; i < 6; i++)
-      palette->addItem("");
+    grid->addWidget(palette->gradientRow(), 2, 0, 1, 4);
+    palette->changed = [this] {
+      original->setChecked(false);
+      refresh();
+    };
     fit = new QComboBox;
     combo(3, fit);
     fit->addItems({"", ""});
-    palette->setCurrentIndex(Options{}.palette);
     fit->setCurrentIndex(Options{}.fit);
     auto slider = [&](int n, int low, int high, int start) {
       auto bar = new QHBoxLayout;
@@ -532,7 +536,7 @@ public:
       opt.offset = {};
       refresh();
     };
-    for (auto c : {cell, palette, fit})
+    for (auto c : {cell, fit})
       connect(c, &QComboBox::currentIndexChanged, this, [this, c] {
         if (c == fit)
           opt.offset = {};
@@ -546,7 +550,7 @@ public:
       opt.offset = {};
       invert->setChecked(Options{}.invert);
       cell->setCurrentIndex(cell->findData(Options{}.cell));
-      palette->setCurrentIndex(Options{}.palette);
+      palette->reset();
       fit->setCurrentIndex(Options{}.fit);
       contrast->setValue(Options{}.contrast);
       brightness->setValue(Options{}.brightness);

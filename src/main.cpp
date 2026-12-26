@@ -2,12 +2,15 @@
 #include "render.h"
 #include "window.h"
 #include <QApplication>
+#include <QColor>
 #include <QCommandLineParser>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QMap>
 #include <QRegularExpression>
 #include <QTextStream>
+#include <algorithm>
 
 // QFileInfo equality alone treats some distinct, nonexistent outputs as equal.
 static QString destination(const QString &name) {
@@ -34,7 +37,7 @@ int main(int argc, char **argv) {
   QApplication app(argc, argv);
   app.setApplicationName("asciigun");
   app.setApplicationDisplayName("ASCIIGun");
-  app.setApplicationVersion("1.3.1");
+  app.setApplicationVersion("1.4.0");
   app.setDesktopFileName("asciigun");
   QString code = savedLanguage();
   const auto argsList = app.arguments();
@@ -77,8 +80,11 @@ int main(int argc, char **argv) {
         t("Инвертировать яркость символов.", "Invert character brightness.")},
        {"fit", t("Вместить всё изображение вместо заполнения кадра.",
                  "Fit the entire image inside the frame.")},
-       {"color", t("Вариант окраски PNG.", "PNG color palette."),
-        "silver|source|green|amber|paper|ice", "silver"}});
+       {"color",
+        t("Цвет PNG: source, mono, gradient, один HEX или 2–6 через запятую.",
+          "PNG color: source, mono, gradient, one hex color or 2–6 "
+          "comma-separated colors."),
+        "palette", "source"}});
   p.process(app);
   auto error = [](const QString &s) {
     QTextStream(stderr) << s << Qt::endl;
@@ -123,11 +129,37 @@ int main(int argc, char **argv) {
   opt.cell = p.value("cell").toInt();
   if (!QList<int>{4, 5, 6, 8, 10}.contains(opt.cell))
     return error(t("Недопустимый размер ячейки.", "Invalid cell size."));
-  opt.palette =
-      QStringList{"silver", "source", "green", "amber", "paper", "ice"}.indexOf(
-          p.value("color"));
-  if (opt.palette < 0)
-    return error(t("Неизвестная палитра.", "Unknown palette."));
+  const auto color = p.value("color").trimmed().toLower();
+  const QMap<QString, QRgb> legacy{{"silver", 0xffe6f0ff},
+                                   {"green", 0xff78ffa3},
+                                   {"amber", 0xffffbf63},
+                                   {"paper", 0xff0a0c11},
+                                   {"ice", 0xff89caff}};
+  auto &colors = opt.colors;
+  if (color == "mono")
+    colors.mode = ColorMode::Mono;
+  else if (color == "gradient")
+    colors.mode = ColorMode::Gradient;
+  else if (legacy.contains(color)) {
+    colors.mode = ColorMode::Solid;
+    colors.solid = legacy.value(color);
+    colors.paper = color == "paper";
+  } else if (color != "source") {
+    const auto parts = color.split(',');
+    if (parts.size() > 6)
+      return error(t("Максимум 6 цветов.", "Use at most 6 colors."));
+    const QRegularExpression hex("^#[0-9a-f]{6}$");
+    for (int i = 0; i < parts.size(); i++) {
+      const QString part = parts.at(i).trimmed();
+      if (!hex.match(part).hasMatch())
+        return error(t("Неизвестный цвет. Используй #RRGGBB.",
+                       "Invalid color. Use #RRGGBB."));
+      colors.stops[i] = QColor(part).rgb();
+    }
+    colors.mode = parts.size() == 1 ? ColorMode::Solid : ColorMode::Gradient;
+    colors.solid = colors.stops[0];
+    colors.count = std::max(2, int(parts.size()));
+  }
   opt.invert = p.isSet("invert");
   opt.fit = p.isSet("fit");
   auto png = p.value("png"), txt = p.value("txt");

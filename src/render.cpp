@@ -40,6 +40,25 @@ bool writeOutput(const Result &out, const QString &path, bool png,
 }
 
 namespace {
+// One ink per column. Interpolate in approximately linear light so a blend
+// between two saturated colors does not turn dark in the middle.
+std::vector<QRgb> gradientInks(const Colors &colors, int columns) {
+  std::vector<QRgb> inks(columns);
+  const int last = std::clamp(colors.count, 2, 6) - 1;
+  for (int x = 0; x < columns; ++x) {
+    const double u = x / double(std::max(columns - 1, 1));
+    const double position = last * u / (u + (1 - u) * colors.bias);
+    const int index = std::min(int(position), last - 1);
+    const auto a = colors.stops[index], b = colors.stops[index + 1];
+    const double f = position - index;
+    auto mix = [f](int m, int n) {
+      return qRound(std::sqrt(m * m * (1 - f) + n * n * f));
+    };
+    inks[x] = qRgb(mix(qRed(a), qRed(b)), mix(qGreen(a), qGreen(b)),
+                   mix(qBlue(a), qBlue(b)));
+  }
+  return inks;
+}
 struct Glyph {
   float density = 0;
   std::array<float, 6> shape{};
@@ -116,10 +135,15 @@ Result render(const QImage &image, Options o) {
   const int W = o.size.width(), H = o.size.height(), w = o.cell, h = w * 2,
             cols = W / w, rows = H / h;
   const int left = (W - cols * w) / 2, top = (H - rows * h) / 2;
-  const bool paper = o.palette == 4;
-  const QRgb ink[] = {0xffe6f0ff, 0xffffffff, 0xff78ffa3,
-                      0xffffbf63, 0xff0a0c11, 0xff89caff};
-  QRgb bg = paper ? 0xfffafaf5 : 0xff05070a;
+  const auto &colors = o.colors;
+  const bool paper = colors.paper;
+  const bool source = colors.mode == ColorMode::Source;
+  const auto gradient = colors.mode == ColorMode::Gradient
+                            ? gradientInks(colors, cols)
+                            : std::vector<QRgb>{};
+  QRgb bg = paper                            ? 0xfffafaf5
+            : colors.mode == ColorMode::Mono ? 0xff060606
+                                             : 0xff05070a;
   out.original = QImage(o.size, QImage::Format_RGB32);
   out.original.fill(paper ? Qt::white : Qt::black);
   auto sz = QSizeF(image.size())
@@ -169,7 +193,7 @@ Result render(const QImage &image, Options o) {
                                 0.f, 1.f);
         values[k] = (paper != o.invert) ? 1 - value : value;
         avg += values[k];
-        if (o.palette == 1) {
+        if (source) {
           R += qRed(pixel[i]);
           G += qGreen(pixel[i]);
           B += qBlue(pixel[i]);
@@ -179,12 +203,17 @@ Result render(const QImage &image, Options o) {
       out.text += char(32 + n);
       if (!n)
         continue;
-      QRgb fg = ink[o.palette];
-      if (o.palette == 1) {
-        int m = std::max({1, R, G, B});
-        fg = (R || G || B) ? qRgb(R * 255 / m, G * 255 / m, B * 255 / m)
-                           : ink[0];
-      }
+      QRgb fg = colors.solid;
+      if (source) {
+        const int peak = std::max({R, G, B});
+        // Character density already encodes lightness. Preserve the hue
+        // without applying the brightness a second time.
+        fg = peak ? qRgb(R * 255 / peak, G * 255 / peak, B * 255 / peak)
+                  : 0xffffffff;
+      } else if (colors.mode == ColorMode::Mono)
+        fg = 0xffffffff;
+      else if (colors.mode == ColorMode::Gradient)
+        fg = gradient[x];
       auto blend = [](int a, int b, int opacity) {
         return b + (a - b) * opacity / 255;
       };
