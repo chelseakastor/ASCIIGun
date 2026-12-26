@@ -4,7 +4,7 @@ Turn an image into ASCII art on **Linux and Windows**. Save a full-resolution PN
 
 [Download 1.5.0](https://github.com/chelseakastor/ASCIIGun/releases/tag/v1.5.0) · [На русском](docs/ru.md) · [Windows screenshot](docs/windows.png)
 
-![ASCIIGun on Linux with the four-color gradient and the built-in illustration by ULUP](docs/preview.png)
+![ASCIIGun on Linux with the four-color gradient and the built-in illustration by ULUP](https://raw.githubusercontent.com/chelseakastor/ASCIIGun/v1.5.0/docs/preview.png)
 
 ## Download and run
 

@@ -4,7 +4,7 @@
 
 [English](../README.md) · [Скачать для Linux и Windows](https://github.com/chelseakastor/ASCIIGun/releases/latest)
 
-![ASCIIGun с изображением default.jpg](preview.png)
+![ASCIIGun с изображением default.jpg](https://raw.githubusercontent.com/chelseakastor/ASCIIGun/v1.5.0/docs/preview.png)
 
 Открой картинку, перетащи её в окно или вставь из буфера обмена. При запуске без файла появится встроенное изображение `default.jpg`. Его можно экспортировать так же, как своё изображение.
 
