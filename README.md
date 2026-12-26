@@ -11,7 +11,7 @@ ASCIIGun is an offline image-to-ASCII converter for Linux built with Qt 6 and C+
 Download the x86-64 package from [Releases](https://github.com/chelseakastor/ASCIIGun/releases/latest) and run this command in the download directory.
 
 ```sh
-sudo pacman -U ./asciigun-1.3.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./asciigun-1.3.1-1-x86_64.pkg.tar.zst
 ```
 
 Open **ASCIIGun** from the applications menu or run `asciigun` in a terminal. The standalone executable also requires Qt 6, Qt SVG and DejaVu Sans Mono. If your system uses a different Qt version, build from source using the instructions below.
@@ -38,9 +38,11 @@ Use **Copy** or Ctrl+C to copy plain ASCII. Save a PNG with Ctrl+S or a TXT file
 
 ## Build and run
 
-Install a C++17 compiler, GNU Make, pkg-config, Qt 6 Widgets, Concurrent, Qt SVG and DejaVu Sans Mono. On Arch Linux or CachyOS, use the PKGBUILD from this checkout by running `makepkg -si` in `packaging/arch`. For a local build from the repository root, run
+Install a C++17 compiler, GNU Make, pkg-config, Qt 6 Widgets, Concurrent, Qt SVG and DejaVu Sans Mono. On Arch Linux or CachyOS, use the PKGBUILD from this checkout by running `makepkg -si` in `packaging/arch`. To clone, build and test with Git, run
 
 ```sh
+git clone https://github.com/chelseakastor/ASCIIGun.git
+cd ASCIIGun
 make -j4
 make check
 ./build/asciigun
@@ -56,6 +58,8 @@ asciigun photo.jpg --invert --txt inverted.txt
 asciigun photo.jpg --size 3440x1440 --fit --color ice --png wallpaper.png --txt art.txt
 ```
 
-## Artwork
+## License and artwork
 
-The bundled `data/default.jpg` illustration is signed by ULUP (@ULUP_MH). ASCIIGun embeds the original JPEG with its artist credit intact.
+ASCIIGun's code is available under the [MIT License](LICENSE). You can build, modify, distribute and sell copies. Keep the copyright and license notices with copies or substantial portions of the software. Run `asciigun --license` to read the notices.
+
+The [artwork notice](NOTICE) covers the separate illustration by ULUP (@ULUP_MH). To distribute your own build without that illustration, replace `data/default.jpg` with a JPEG you can redistribute, update the notice and run `make clean && make -j4`.

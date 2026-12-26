@@ -1,4 +1,6 @@
 <RCC><qresource prefix="/">
+  <file alias="LICENSE">../LICENSE</file>
+  <file alias="NOTICE">../NOTICE</file>
   <file>asciigun.svg</file>
   <file>default.jpg</file>
   <file>invert.svg</file>

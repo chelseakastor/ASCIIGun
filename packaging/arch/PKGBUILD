@@ -1,11 +1,11 @@
 # Local build from this checkout. Run makepkg in packaging/arch.
 pkgname=asciigun
-pkgver=1.3.0
+pkgver=1.3.1
 pkgrel=1
 pkgdesc='Offline Qt image converter for ASCII text and ultrawide wallpapers'
 url='https://github.com/chelseakastor/ASCIIGun'
 arch=('x86_64')
-license=('LicenseRef-All-Rights-Reserved')
+license=('MIT' 'LicenseRef-ULUP-Artwork')
 depends=('qt6-base' 'gcc-libs' 'glibc' 'ttf-dejavu' 'qt6-svg')
 makedepends=('pkgconf')
 optdepends=('qt6-imageformats: WebP and additional image formats')
@@ -13,7 +13,7 @@ options=('!debug' '!lto')
 
 prepare() {
   mkdir -p "$srcdir/$pkgname"
-  cp -r "$startdir"/../../{Makefile,src,data,tests} "$srcdir/$pkgname/"
+  cp -r "$startdir"/../../{LICENSE,NOTICE,Makefile,src,data,tests} "$srcdir/$pkgname/"
 }
 
 build() {

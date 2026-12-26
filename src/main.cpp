@@ -4,6 +4,7 @@
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QRegularExpression>
 #include <QTextStream>
@@ -24,8 +25,8 @@ int main(int argc, char **argv) {
   for (int i = 1; i < argc; i++) {
     QByteArray arg(argv[i]);
     if (arg == "--png" || arg == "--txt" || arg == "--help" ||
-        arg == "--version" || arg == "-h" || arg == "-v" ||
-        arg.startsWith("--png=") || arg.startsWith("--txt=")) {
+        arg == "--license" || arg == "--version" || arg == "-h" ||
+        arg == "-v" || arg.startsWith("--png=") || arg.startsWith("--txt=")) {
       qputenv("QT_QPA_PLATFORM", "offscreen");
       break;
     }
@@ -33,7 +34,7 @@ int main(int argc, char **argv) {
   QApplication app(argc, argv);
   app.setApplicationName("asciigun");
   app.setApplicationDisplayName("ASCIIGun");
-  app.setApplicationVersion("1.3.0");
+  app.setApplicationVersion("1.3.1");
   app.setDesktopFileName("asciigun");
   QString code = savedLanguage();
   const auto argsList = app.arguments();
@@ -55,6 +56,8 @@ int main(int argc, char **argv) {
                                 "параметров экспорта открывает окно.",
                                 "ASCIIGun • Convert images to ASCII art. Opens "
                                 "the editor unless an export path is given."));
+  p.addOption({"license", t("Показать лицензию и сведения об иллюстрации.",
+                            "Show license and artwork notice.")});
   p.addHelpOption();
   p.addVersionOption();
   p.addPositionalArgument("image",
@@ -83,6 +86,16 @@ int main(int argc, char **argv) {
   };
   if (code != "ru" && code != "en")
     return error(t("Выбери ru или en.", "Choose ru or en."));
+  if (p.isSet("license")) {
+    QTextStream out(stdout);
+    for (const auto path : {":/LICENSE", ":/NOTICE"}) {
+      QFile f(path);
+      if (!f.open(QIODevice::ReadOnly))
+        return error(f.errorString());
+      out << QString::fromUtf8(f.readAll()) << Qt::endl;
+    }
+    return 0;
+  }
   const auto args = p.positionalArguments();
   if (args.size() > 1)
     return error(t("Укажи одно изображение.", "Specify one image."));

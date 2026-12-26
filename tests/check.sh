@@ -4,7 +4,11 @@ export LC_ALL=C
 app=$(realpath "$1")
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+root=$(realpath "$(dirname "$0")/..")
 cd "$tmp"
+"$app" --license > license.txt
+{ cat "$root/LICENSE"; echo; cat "$root/NOTICE"; echo; } > expected.txt
+cmp license.txt expected.txt
 export XDG_CONFIG_HOME="$tmp"
 "$app" --help > help.default
 grep -q "Convert images to ASCII" help.default

@@ -1,0 +1,12 @@
+ASCIIGun
+
+The MIT License covers ASCIIGun's original source code, icons, build scripts
+and documentation text.
+
+The illustration in data/default.jpg is signed by ULUP (@ULUP_MH).
+The MIT License does not grant rights to the illustration, including its
+appearance in the bundled demo and screenshots. Before redistributing a
+build, obtain permission for the artwork or replace data/default.jpg with
+a JPEG you have the right to distribute and update this notice accordingly.
+
+Qt and other external dependencies retain their own licenses.

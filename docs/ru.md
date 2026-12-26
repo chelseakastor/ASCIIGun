@@ -43,7 +43,7 @@
 Для готового локального пакета из каталога с файлом выполни
 
 ```sh
-sudo pacman -U ./asciigun-1.3.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./asciigun-1.3.1-1-x86_64.pkg.tar.zst
 ```
 
 В меню приложений появится ASCIIGun. Для самостоятельной сборки пакета из корня проекта нужны base-devel, qt6-base, qt6-svg и ttf-dejavu. Поддержку WebP добавляет qt6-imageformats.
@@ -57,9 +57,11 @@ PKGBUILD берёт исходники из текущего дерева про
 
 ## Сборка без установки
 
-Нужны компилятор C++17, GNU Make, pkg-config, Qt 6 Widgets и Concurrent, а также шрифт DejaVu Sans Mono. Проверено на CachyOS x86_64 с Qt 6.12.1. Запусти из корня проекта
+Нужны компилятор C++17, GNU Make, pkg-config, Qt 6 Widgets и Concurrent, а также шрифт DejaVu Sans Mono. Проверено на CachyOS x86_64 с Qt 6.12.1. Для загрузки исходников и сборки выполни
 
 ```sh
+git clone https://github.com/chelseakastor/ASCIIGun.git
+cd ASCIIGun
 make -j4
 make check
 ./build/asciigun
@@ -98,6 +100,8 @@ for f in ./*.jpg; do
 done
 ```
 
-## Иллюстрация
+## Лицензия и иллюстрация
 
-Автор встроенного изображения `data/default.jpg` — ULUP (@ULUP_MH). Оригинал сохранён с подписью автора.
+Код ASCIIGun распространяется по [лицензии MIT](../LICENSE). Можно собирать, изменять, распространять и продавать программу. При передаче копий или существенной части кода сохраняй уведомление об авторских правах и текст лицензии. Их можно прочитать командой `asciigun --license`.
+
+Лицензия MIT не распространяется на [иллюстрацию ULUP (@ULUP_MH)](../NOTICE). Чтобы распространять сборку без этой иллюстрации, замени `data/default.jpg` на JPEG, который ты вправе распространять, обнови файл NOTICE и выполни `make clean && make -j4`.
