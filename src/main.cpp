@@ -30,11 +30,12 @@ int main(int argc, char **argv) {
     }
   }
   QApplication app(argc, argv);
-  app.setApplicationName("ascii-wide");
-  app.setApplicationVersion("1.0.0");
-  app.setDesktopFileName("ascii-wide");
+  app.setApplicationName("asciigun");
+  app.setApplicationDisplayName("ASCIIGun");
+  app.setApplicationVersion("1.1.0");
+  app.setDesktopFileName("asciigun");
   QCommandLineParser p;
-  p.setApplicationDescription("ASCII Wide • Конвертер изображений в ASCII. Без "
+  p.setApplicationDescription("ASCIIGun • Конвертер изображений в ASCII. Без "
                               "параметров экспорта открывает окно.");
   p.addHelpOption();
   p.addVersionOption();
@@ -47,7 +48,7 @@ int main(int argc, char **argv) {
                  "4|5|6|8|10", "5"},
                 {"fit", "Вместить всё изображение вместо заполнения кадра."},
                 {"color", "Вариант окраски PNG.",
-                 "silver|source|green|amber|paper", "silver"}});
+                 "silver|source|green|amber|paper|ice", "silver"}});
   p.process(app);
   auto error = [](const QString &s) {
     QTextStream(stderr) << s << Qt::endl;
@@ -78,7 +79,7 @@ int main(int argc, char **argv) {
   if (!QList<int>{4, 5, 6, 8, 10}.contains(opt.cell))
     return error("Недопустимый размер ячейки.");
   opt.palette =
-      QStringList{"silver", "source", "green", "amber", "paper"}.indexOf(
+      QStringList{"silver", "source", "green", "amber", "paper", "ice"}.indexOf(
           p.value("color"));
   if (opt.palette < 0)
     return error("Неизвестная палитра.");

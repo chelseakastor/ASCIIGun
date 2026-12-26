@@ -167,8 +167,8 @@ Result render(const QImage &image, Options o) {
             cols = W / w, rows = H / h;
   const int left = (W - cols * w) / 2, top = (H - rows * h) / 2;
   const bool paper = o.palette == 4;
-  const QRgb ink[] = {0xffe6f0ff, 0xffffffff, 0xff78ffa3, 0xffffbf63,
-                      0xff0a0c11};
+  const QRgb ink[] = {0xffe6f0ff, 0xffffffff, 0xff78ffa3,
+                      0xffffbf63, 0xff0a0c11, 0xff89caff};
   QRgb bg = paper ? 0xfffafaf5 : 0xff05070a;
   out.original = QImage(o.size, QImage::Format_RGB32);
   out.original.fill(paper ? Qt::white : Qt::black);

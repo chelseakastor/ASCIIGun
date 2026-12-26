@@ -5,22 +5,35 @@
 
 namespace {
 const char sheet[] = R"(
-QWidget{background:#121416;color:#eef1f3;font-family:"Noto Sans",sans-serif;font-size:14px;}
-QLabel#brand{font-size:21px;font-weight:800;}
-QLabel#mark{color:#bbf669;font:bold 24px "DejaVu Sans Mono";}
-QLabel#muted{color:#99a5b0;font-size:13px;}
-QLabel#value{color:#bbf669;font:13px "DejaVu Sans Mono";}
-QPushButton,QComboBox{background:#22262a;border:1px solid #373c42;border-radius:7px;padding:8px 13px;}
-QComboBox{padding-right:26px;}
-QComboBox QAbstractItemView{selection-background-color:#444b53;}
-QPushButton:hover,QComboBox:hover,QPushButton:focus,QComboBox:focus{border-color:#a1ce6b;}
-QPushButton:checked{background:#26361e;color:#baf873;border-color:#587a41;}
-QPushButton#primary{background:#bcf568;color:#101514;font-weight:bold;}
-QPushButton:disabled{color:#737a81;}
-QSlider::groove:horizontal{height:5px;background:#353a40;border-radius:2px;}
-QSlider::sub-page:horizontal{background:#baf36a;border-radius:2px;}
-QSlider::handle:horizontal{background:#e5efdb;width:14px;border-radius:7px;margin:-5px 0;}
-QFrame#rule{background:#32363b;}
+QWidget#studio { background-color:#14171d; }
+QWidget#studio QWidget {font-family:"Noto Sans",sans-serif;font-size:14px;color:#e3e8f0;}
+QWidget#studio QLabel, QWidget#studio QSlider {background:transparent;border:0;}
+QWidget#studio QLabel#brand {font-size:21px;font-weight:750;color:#f3f6fc;}
+QWidget#studio QLabel#muted {font-size:13px;color:#a6b1c2;}
+QWidget#studio QLabel#stats {font:13px "DejaVu Sans Mono";color:#a6b1c2;}
+QWidget#studio QLabel#caption {font-size:13px;font-weight:500;color:#bdc6d5;}
+QWidget#studio QLabel#value {font:13px "DejaVu Sans Mono";color:#98ccff;}
+QWidget#studio QPushButton, QWidget#studio QComboBox {
+  background:#20242d; border:1px solid #343b48; border-radius:7px;
+  min-height:20px; padding:7px 13px;
+}
+QWidget#studio QPushButton#tool {background:transparent; border-color:transparent; padding:6px 9px;}
+QWidget#studio QComboBox {padding:8px 32px 8px 12px;}
+QWidget#studio QComboBox::drop-down {width:32px;border:0;background:transparent;}
+QWidget#studio QComboBox::down-arrow {image:url(:/down.svg);width:16px;height:16px;}
+QWidget#studio QComboBox QAbstractItemView {background:#20242d; color:#f0f3f9;border:1px solid #394355; selection-color:white;selection-background-color:#344b6b;outline:none;}
+QWidget#studio QPushButton:hover, QWidget#studio QPushButton#tool:hover,QWidget#studio QComboBox:hover {background:#2b3240;border-color:#485467;}
+QWidget#studio QPushButton:focus,QWidget#studio QComboBox:focus {border-color:#76b9ff;}
+QWidget#studio QPushButton#tool:checked {background:#233b56;color:#a8d7ff;border-color:#395b80;}
+QWidget#studio QPushButton#primary {background:#90caff;color:#0c1c2e;border-color:#90caff;font-weight:650;}
+QWidget#studio QPushButton#primary:hover {background:#b3dcff;}
+QWidget#studio QPushButton:pressed,QWidget#studio QPushButton#primary:pressed {background:#426386;color:white;}
+QWidget#studio QPushButton:disabled,QWidget#studio QPushButton#primary:disabled {background:#1b2028;color:#8e99a7;border-color:#333844;}
+QWidget#studio QSlider::groove:horizontal {height:4px;background:#37404e;border-radius:2px;}
+QWidget#studio QSlider::sub-page:horizontal {background:#84bdff;border-radius:2px;}
+QWidget#studio QSlider::handle:horizontal {background:#cae4ff;width:12px;border:1px solid #8cc4ff;border-radius:7px;margin:-5px 0;}
+QWidget#studio QSlider::handle:horizontal:hover,QWidget#studio QSlider::handle:horizontal:focus {background:white;border-color:#449dff;}
+QWidget#studio QFrame#rule {background:#303641;border:none;}
 )";
 
 class Preview : public QWidget {
@@ -38,7 +51,11 @@ public:
   }
   void paintEvent(QPaintEvent *) override {
     QPainter p(this);
-    p.fillRect(rect(), QColor("#090b0d"));
+    p.setRenderHint(QPainter::Antialiasing);
+    QPainterPath frame;
+    frame.addRoundedRect(QRectF(rect()), 10, 10);
+    p.setClipPath(frame);
+    p.fillRect(rect(), QColor("#090c11"));
     if (image.isNull())
       return;
     auto sz = actual ? image.size()
@@ -56,6 +73,9 @@ public:
                                                     Qt::SmoothTransformation));
     else
       p.drawImage(rectImage, image);
+    p.setClipping(false);
+    p.setPen(QColor("#303641"));
+    p.drawRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), 10, 10);
   }
   void mousePressEvent(QMouseEvent *e) override {
     anchor = e->position().toPoint();
@@ -229,21 +249,35 @@ class Window : public QWidget {
 
 public:
   Window(const QString &file) {
-    setWindowTitle("ASCII Wide");
+    setWindowTitle("ASCIIGun");
     setAcceptDrops(true);
+    setObjectName("studio");
+    setAttribute(Qt::WA_StyledBackground);
     setStyleSheet(sheet);
-    setWindowIcon(QIcon::fromTheme("ascii-wide"));
+    setWindowIcon(QIcon(":/asciigun.svg"));
     auto root = new QVBoxLayout(this);
-    root->setContentsMargins(24, 18, 24, 16);
-    root->setSpacing(13);
+    root->setContentsMargins(22, 16, 22, 14);
+    root->setSpacing(12);
     auto row = [&]() {
       auto l = new QHBoxLayout;
       l->setSpacing(10);
       root->addLayout(l);
       return l;
     };
-    auto button = [](QHBoxLayout *r, QString text, QString key = {}) {
-      auto b = new QPushButton(text);
+    auto separator = [](QHBoxLayout *r) {
+      auto line = new QFrame;
+      line->setObjectName("rule");
+      line->setFixedSize(1, 22);
+      r->addSpacing(6);
+      r->addWidget(line);
+      r->addSpacing(6);
+    };
+    auto button = [](QHBoxLayout *r, QString text, QString icon,
+                     QString key = {}) {
+      auto b = new QPushButton(QIcon(":/" + icon + ".svg"), " " + text);
+      b->setIconSize(QSize(17, 17));
+      b->setAccessibleName(text);
+      b->setAutoDefault(false);
       r->addWidget(b);
       if (!key.isEmpty()) {
         b->setShortcut(QKeySequence(key));
@@ -252,36 +286,46 @@ public:
       return b;
     };
     auto header = row();
-    auto mark = new QLabel("///");
+    auto mark = new QLabel;
+    mark->setPixmap(windowIcon().pixmap(QSize(34, 34), devicePixelRatioF()));
     mark->setObjectName("mark");
     header->addWidget(mark);
-    auto name = new QLabel("ASCII Wide");
+    auto name = new QLabel("ASCIIGun");
     name->setObjectName("brand");
     header->addWidget(name);
     for (auto l : {fileName, stats, hint}) {
       l->setObjectName("muted");
       l->setTextFormat(Qt::PlainText);
     }
-    header->addSpacing(8);
+    separator(header);
+    auto fileIcon = new QLabel;
+    fileIcon->setPixmap(
+        QIcon(":/file.svg").pixmap(QSize(17, 17), devicePixelRatioF()));
+    header->addWidget(fileIcon);
+    fileName->setMinimumWidth(0);
+    fileName->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     header->addWidget(fileName);
     header->addStretch();
-    auto load = button(header, "Открыть", "Ctrl+O");
-    auto clip = button(header, "Вставить", "Ctrl+V");
-    header->addSpacing(10);
-    copy = button(header, "Копировать", "Ctrl+C");
-    txt = button(header, "↓  TXT", "Ctrl+Shift+S");
-    png = button(header, "↓  PNG", "Ctrl+S");
+    auto load = button(header, "Открыть", "load", "Ctrl+O");
+    auto clip = button(header, "Вставить", "paste", "Ctrl+V");
+    separator(header);
+    copy = button(header, "Копировать", "copy", "Ctrl+C");
+    txt = button(header, "TXT", "save", "Ctrl+Shift+S");
+    png = button(header, "PNG", "export", "Ctrl+S");
     png->setObjectName("primary");
     root->addWidget(preview, 1);
     auto tools = row();
-    original = button(tools, "Оригинал", "Space");
-    actual = button(tools, "Масштаб 100%", "Ctrl+1");
+    original = button(tools, "Оригинал", "compare", "Space");
+    actual = button(tools, "100%", "zoom", "Ctrl+1");
     original->setCheckable(true);
     actual->setCheckable(true);
-    tools->addSpacing(8);
+    stats->setObjectName("stats");
+    separator(tools);
     tools->addWidget(stats);
     tools->addStretch();
-    auto reset = button(tools, "Сбросить");
+    auto reset = button(tools, "Сбросить", "reset");
+    for (auto b : {original, actual, reset})
+      b->setObjectName("tool");
     auto rule = new QFrame;
     rule->setObjectName("rule");
     rule->setFixedHeight(1);
@@ -292,7 +336,11 @@ public:
     root->addLayout(grid);
     auto combo = [&](int n, QString label) {
       auto c = new QComboBox;
-      grid->addWidget(new QLabel(label), 0, n);
+      auto title = new QLabel(label);
+      title->setObjectName("caption");
+      c->setAccessibleName(label);
+      c->setView(new QListView);
+      grid->addWidget(title, 0, n);
       grid->addWidget(c, 1, n);
       grid->setColumnStretch(n, 1);
       return c;
@@ -312,22 +360,26 @@ public:
     cell->setCurrentIndex(1);
     palette = combo(2, "Палитра PNG");
     palette->addItems(
-        {"Серебро", "Цвет оригинала", "Терминал", "Янтарь", "Бумага"});
+        {"Серебро", "Цвет оригинала", "Терминал", "Янтарь", "Бумага", "Лёд"});
     fit = combo(3, "Кадрирование");
     fit->addItems({"Заполнить экран", "Вместить целиком"});
     auto slider = [&](int n, QString label, int low, int high, int start) {
       auto bar = new QHBoxLayout;
-      bar->addWidget(new QLabel(label));
+      auto title = new QLabel(label);
+      title->setObjectName("caption");
+      bar->addWidget(title);
       bar->addStretch();
       auto value = new QLabel;
       value->setObjectName("value");
       bar->addWidget(value);
-      grid->addLayout(bar, 2, n);
+      grid->setRowMinimumHeight(2, 5);
+      grid->addLayout(bar, 3, n);
       auto s = new QSlider(Qt::Horizontal);
+      s->setAccessibleName(label);
       s->setRange(low, high);
       s->setValue(start);
       s->setMinimumHeight(22);
-      grid->addWidget(s, 3, n);
+      grid->addWidget(s, 4, n);
       value->setText(QString::number(start) + "%");
       connect(s, &QSlider::valueChanged, this, [this, value](int v) {
         value->setText(QString::number(v) + "%");
@@ -339,9 +391,14 @@ public:
     brightness = slider(1, "Яркость", -80, 80, 0);
     edge = slider(2, "Усиление контуров", 0, 200, 45);
     zoom = slider(3, "Увеличение", 100, 500, 100);
-    root->addWidget(hint);
-    hint->setText(
-        "Перетащи файл в окно или вставь из буфера. Двигай кадр мышью.");
+    auto footer = row();
+    footer->addWidget(hint);
+    footer->addStretch();
+    auto shortcuts = new QLabel(
+        "Ctrl+O   Открыть     ·     Ctrl+S   PNG     ·     Пробел   Сравнить");
+    shortcuts->setObjectName("muted");
+    footer->addWidget(shortcuts);
+    hint->setText("Перетащи фото в окно или вставь из буфера.");
     connect(&watcher, &QFutureWatcher<Result>::finished, this,
             [this] { finished(); });
     for (auto c : {resolution, cell, palette, fit})
@@ -390,7 +447,7 @@ public:
     resize(1360, 915);
     if (auto screen = QGuiApplication::primaryScreen())
       resize(size().boundedTo(screen->availableGeometry().size() * .92));
-    take(demo(), "Демо   /   Сатурн");
+    take(demo(), "Сатурн   ·   Демо");
     if (!file.isEmpty())
       open(file);
   }

@@ -1,9 +1,10 @@
 PREFIX ?= /usr
 CXXFLAGS ?= -O3
 QT := Qt6Widgets Qt6Concurrent
-OBJECTS := build/render.o build/main.o build/window.o
+RCC ?= $(shell pkg-config --variable=libexecdir Qt6Core)/rcc
+OBJECTS := build/resources.o build/render.o build/main.o build/window.o
 
-build/ascii-wide: $(OBJECTS)
+build/asciigun: $(OBJECTS)
 	$(CXX) $(LDFLAGS) -o $@ $^ $(shell pkg-config --libs $(QT))
 
 build/%.o: src/%.cpp
@@ -13,17 +14,22 @@ build/%.o: src/%.cpp
 -include $(OBJECTS:.o=.d)
 
 .PHONY: clean check install
-check: build/ascii-wide build/gui-test
+check: build/asciigun build/gui-test
 	QT_QPA_PLATFORM=offscreen ./build/gui-test
-	QT_QPA_PLATFORM=offscreen tests/check.sh ./build/ascii-wide
+	QT_QPA_PLATFORM=offscreen tests/check.sh ./build/asciigun
 
-install: build/ascii-wide
-	install -Dm755 $< $(DESTDIR)$(PREFIX)/bin/ascii-wide
-	install -Dm644 data/ascii-wide.desktop $(DESTDIR)$(PREFIX)/share/applications/ascii-wide.desktop
-	install -Dm644 data/ascii-wide.svg $(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/apps/ascii-wide.svg
+install: build/asciigun
+	install -Dm755 $< $(DESTDIR)$(PREFIX)/bin/asciigun
+	install -Dm644 data/asciigun.desktop $(DESTDIR)$(PREFIX)/share/applications/asciigun.desktop
+	install -Dm644 data/asciigun.svg $(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/apps/asciigun.svg
 
 clean:
 	rm -rf build
 
-build/gui-test: tests/gui.cpp build/render.o build/window.o
+build/gui-test: tests/gui.cpp build/resources.o build/render.o build/window.o
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++17 -fPIC $(shell pkg-config --cflags $(QT)) $(LDFLAGS) -o $@ $^ $(shell pkg-config --libs $(QT))
+
+build/resources.o: data/resources.qrc $(wildcard data/*.svg)
+	@mkdir -p build
+	$(RCC) $< -o build/resources.cpp
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++17 -fPIC -c build/resources.cpp -o $@

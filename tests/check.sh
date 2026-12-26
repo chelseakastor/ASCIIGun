@@ -10,6 +10,9 @@ cd "$tmp"
 awk 'length!=512 || /[^ -~]/{exit 1} END{if(NR!=108) exit 1}' demo.txt
 "$app" demo.png --cell 4 --fit --color source --txt fine.txt --png fine.png
 awk 'length!=640 || /[^ -~]/{exit 1} END{if(NR!=135) exit 1}' fine.txt
+"$app" demo.png --cell 4 --fit --color ice --txt ice.txt --png ice.png
+cmp fine.txt ice.txt
+if cmp -s fine.png ice.png; then exit 1; fi
 "$app" demo.png --size 3440x1440 --cell 10 --color paper --txt wide.txt
 awk 'length!=344 {exit 1} END{if(NR!=72) exit 1}' wide.txt
 reject() { if "$app" "$@" 2>/dev/null; then echo "Unexpected success: $*"; exit 1; fi; }
@@ -18,4 +21,4 @@ reject --png bad --txt ./bad
 reject missing.jpg --txt test.txt
 reject --cell 0 --txt test.txt
 reject --size 9999x9999 --png test.png
-echo 'ASCII Wide OK'
+echo 'ASCIIGun OK'

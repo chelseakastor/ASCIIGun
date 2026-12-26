@@ -1,0 +1,13 @@
+<RCC><qresource prefix="/">
+  <file>asciigun.svg</file>
+  <file>compare.svg</file>
+  <file>copy.svg</file>
+  <file>down.svg</file>
+  <file>export.svg</file>
+  <file>file.svg</file>
+  <file>load.svg</file>
+  <file>paste.svg</file>
+  <file>reset.svg</file>
+  <file>save.svg</file>
+  <file>zoom.svg</file>
+</qresource></RCC>

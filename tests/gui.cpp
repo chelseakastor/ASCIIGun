@@ -7,9 +7,11 @@ int main(int argc, char **argv) {
   std::unique_ptr<QWidget> win(createWindow({}));
   win->resize(1360, 915);
   win->show();
+  if (win->windowTitle() != "ASCIIGun" || win->windowIcon().isNull())
+    return 4;
   auto button = [&](QString label) -> QPushButton * {
     for (auto *b : win->findChildren<QPushButton *>())
-      if (b->text() == label)
+      if (b->accessibleName() == label)
         return b;
     qFatal("Missing action");
   };
@@ -33,7 +35,7 @@ int main(int argc, char **argv) {
   if (lines.size() != 108 || lines.first().size() != 512)
     return 2;
   button("Оригинал")->click();
-  button("Масштаб 100%")->click();
+  button("100%")->click();
   QImage img(100, 50, QImage::Format_RGB32);
   img.fill(Qt::white);
   app.clipboard()->setImage(img);

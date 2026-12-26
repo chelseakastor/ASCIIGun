@@ -1,8 +1,8 @@
-# ASCII Wide
+# ASCIIGun
 
 Нативный конвертер изображений в ASCII для Linux на C++17 и Qt 6. Работает локально. Интерфейс на русском языке.
 
-![ASCII Wide с демонстрацией Сатурна](docs/preview.png)
+![ASCIIGun с демонстрацией Сатурна](docs/preview.png)
 
 Открой картинку, перетащи её в окно или вставь из буфера обмена. При запуске без файла появится демо с Сатурном. Его можно экспортировать так же, как своё изображение.
 
@@ -29,10 +29,10 @@
 Для готового локального пакета из каталога с файлом выполни
 
 ```sh
-sudo pacman -U ./ascii-wide-1.0.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./asciigun-1.1.0-1-x86_64.pkg.tar.zst
 ```
 
-В меню приложений появится ASCII Wide. Для самостоятельной сборки пакета из корня проекта нужны base-devel, qt6-base, qt6-svg и ttf-dejavu. Поддержку WebP добавляет qt6-imageformats.
+В меню приложений появится ASCIIGun. Для самостоятельной сборки пакета из корня проекта нужны base-devel, qt6-base, qt6-svg и ttf-dejavu. Поддержку WebP добавляет qt6-imageformats.
 
 ```sh
 cd packaging/arch
@@ -48,7 +48,7 @@ PKGBUILD берёт исходники из текущего дерева про
 ```sh
 make -j4
 make check
-./build/ascii-wide
+./build/asciigun
 ```
 
 Тесты проверяют интерфейс через платформу Qt offscreen, вставку и копирование, работу с PNG и TXT, размеры сетки и обработку некорректных параметров.
@@ -65,20 +65,20 @@ make check
 
 ## Командная строка
 
-При заданном пути экспорта графический сеанс не нужен. Если программа не установлена, замени `ascii-wide` на `./build/ascii-wide`.
+При заданном пути экспорта графический сеанс не нужен. Если программа не установлена, замени `asciigun` на `./build/asciigun`.
 
 ```sh
-ascii-wide photo.jpg --png wallpaper.png --txt artwork.txt
-ascii-wide photo.jpg --size 2560x1080 --cell 4 --fit --color source --png detail.png
-ascii-wide --help
+asciigun photo.jpg --png wallpaper.png --txt artwork.txt
+asciigun photo.jpg --size 2560x1080 --cell 4 --fit --color source --png detail.png
+asciigun --help
 ```
 
-Палитры доступны по именам `silver`, `source`, `green`, `amber` и `paper`. Для CLI размер PNG можно задать от 32×32 до 7680×4320. Указанные выходные файлы перезаписываются. Для пакетного преобразования JPEG в отдельную папку можно использовать Bash.
+Палитры доступны по именам `silver`, `source`, `green`, `amber`, `paper` и `ice`. Для CLI размер PNG можно задать от 32×32 до 7680×4320. Указанные выходные файлы перезаписываются. Для пакетного преобразования JPEG в отдельную папку можно использовать Bash.
 
 ```bash
 mkdir -p results
 for f in ./*.jpg; do
   [ -f "$f" ] || continue
-  ascii-wide "$f" --png "results/${f%.jpg}.png" --txt "results/${f%.jpg}.txt"
+  asciigun "$f" --png "results/${f%.jpg}.png" --txt "results/${f%.jpg}.txt"
 done
 ```

@@ -1,6 +1,6 @@
 # Local build from this checkout. Run makepkg in packaging/arch.
-pkgname=ascii-wide
-pkgver=1.0.0
+pkgname=asciigun
+pkgver=1.1.0
 pkgrel=1
 pkgdesc='Offline Qt image converter for ASCII text and ultrawide wallpapers'
 arch=('x86_64')
