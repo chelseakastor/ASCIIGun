@@ -1,6 +1,6 @@
 # ASCIIGun on Windows x64
 
-Extract the entire ZIP and run ASCIIGun.exe. Keep the DLLs and subdirectories next to it. The unsigned portable build includes Qt 6.12.1 and DejaVu Sans Mono Bold. No separate Qt installation is required. Language and resolution are saved in the user profile.
+Extract the entire ZIP and run ASCIIGun.exe. Keep the DLLs and subdirectories next to it. The unsigned portable build includes Qt 6.12.1 and DejaVu Sans Mono Regular and Bold. No separate Qt installation is required. Language and resolution are saved in the user profile.
 
 Распакуй весь ZIP и запусти ASCIIGun.exe. Оставь рядом все DLL и папки. Устанавливать Qt отдельно не нужно. Переключатель RU / EN находится на верхней панели.
 

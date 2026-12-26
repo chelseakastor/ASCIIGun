@@ -37,11 +37,12 @@ int main(int argc, char **argv) {
   }
   QApplication app(argc, argv);
 #ifdef Q_OS_WIN
+  QFontDatabase::addApplicationFont(":/DejaVuSansMono.ttf");
   QFontDatabase::addApplicationFont(":/DejaVuSansMono-Bold.ttf");
 #endif
   app.setApplicationName("asciigun");
   app.setApplicationDisplayName("ASCIIGun");
-  app.setApplicationVersion("1.5.0");
+  app.setApplicationVersion("1.6.0");
   app.setDesktopFileName("asciigun");
   QString code = savedLanguage();
   const auto argsList = app.arguments();
@@ -80,6 +81,14 @@ int main(int argc, char **argv) {
         t("Ширина знака в пикселях. Высота вдвое больше.",
           "Cell width in pixels. Height is twice the width."),
         "4|5|6|8|10", QString::number(Options{}.cell)},
+       {"braille", t("Узоры Брайля в PNG и UTF-8.",
+                     "Use Braille patterns for PNG and UTF-8 text.")},
+       {"regular", t("Обычный шрифт или мелкие точки.",
+                     "Use regular type or smaller dots.")},
+       {"typeface",
+        t("Семейство, Pixel или файл TTF/OTF.",
+          "Font family, Pixel or a TTF/OTF path."),
+        "font"},
        {"invert",
         t("Инвертировать яркость символов.", "Invert character brightness.")},
        {"fit", t("Вместить всё изображение вместо заполнения кадра.",
@@ -111,7 +120,8 @@ int main(int argc, char **argv) {
     return error(t("Укажи одно изображение.", "Specify one image."));
   QString file = args.value(0);
   if (!p.isSet("txt") && !p.isSet("png")) {
-    if (p.isSet("invert") || p.isSet("fit") || p.isSet("size") ||
+    if (p.isSet("typeface") || p.isSet("regular") || p.isSet("braille") ||
+        p.isSet("invert") || p.isSet("fit") || p.isSet("size") ||
         p.isSet("cell") || p.isSet("color"))
       return error(t("Для опций конвертации укажи --png или --txt.",
                      "Use --png or --txt for conversion options."));
@@ -123,6 +133,20 @@ int main(int argc, char **argv) {
     return code;
   }
   Options opt;
+  opt.type.bold = !p.isSet("regular");
+  opt.type.braille = p.isSet("braille");
+  const auto font = p.value("typeface");
+  if (p.isSet("typeface")) {
+    if (opt.type.braille)
+      return error(t("Выбери шрифт или Брайль.",
+                     "Choose either a typeface or Braille."));
+    if (font == "Pixel")
+      opt.type.pixel = true;
+    else if (QFontDatabase::families().contains(font))
+      opt.type.family = font;
+    else if (!loadTypeface(font, opt.type))
+      return error(t("Шрифт недоступен.", "Font unavailable."));
+  }
   auto m = QRegularExpression("^([0-9]{2,4})[xX]([0-9]{2,4})$")
                .match(p.value("size"));
   int w = m.captured(1).toInt(), h = m.captured(2).toInt();
@@ -173,6 +197,10 @@ int main(int argc, char **argv) {
   if (!png.isEmpty() && !txt.isEmpty() && destination(png) == destination(txt))
     return error(t("Для PNG и TXT нужны разные пути.",
                    "Use separate paths for PNG and TXT."));
+  if (!opt.type.fileData.isEmpty() && (destination(font) == destination(png) ||
+                                       destination(font) == destination(txt)))
+    return error(
+        t("Нельзя перезаписать шрифт.", "Cannot overwrite the font file."));
   if (!file.isEmpty() && (destination(file) == destination(png) ||
                           destination(file) == destination(txt)))
     return error(t("Выбери другое имя для результата.",

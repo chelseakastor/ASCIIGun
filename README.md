@@ -1,10 +1,10 @@
 # ASCIIGun
 
-Turn an image into ASCII art on **Linux and Windows**. Save a full-resolution PNG wallpaper or copy the actual characters as plain text. The Qt 6 editor and command-line converter work offline.
+Turn an image into ASCII or Unicode Braille art on **Linux and Windows**. Save a full-resolution PNG wallpaper or copy the actual characters as plain text. The Qt 6 editor and command-line converter work offline.
 
-[Download 1.5.0](https://github.com/chelseakastor/ASCIIGun/releases/tag/v1.5.0) · [На русском](docs/ru.md) · [Windows screenshot](docs/windows.png)
+[Download 1.6.0](https://github.com/chelseakastor/ASCIIGun/releases/tag/v1.6.0) · [На русском](docs/ru.md) · [Windows screenshot](docs/windows.png)
 
-![ASCIIGun on Linux with the four-color gradient and the built-in illustration by ULUP](https://raw.githubusercontent.com/chelseakastor/ASCIIGun/v1.5.0/docs/preview.png)
+![ASCIIGun on Linux with the four-color gradient and the built-in illustration by ULUP](https://raw.githubusercontent.com/chelseakastor/ASCIIGun/v1.6.0/docs/preview.png)
 
 ## Download and run
 
@@ -12,13 +12,13 @@ Choose one x86-64 build from [Releases](https://github.com/chelseakastor/ASCIIGu
 
 | Platform | File and installation |
 | --- | --- |
-| Windows x64 | Extract **ASCIIGun-1.5.0-Windows-x64.zip** and open **ASCIIGun.exe**. Keep the DLLs and folders together. Qt is included. |
-| Linux AppImage | `chmod +x ASCIIGun-1.5.0-x86_64.AppImage` then `./ASCIIGun-1.5.0-x86_64.AppImage` |
-| Debian 12+ / Ubuntu 24.04+ | `sudo apt install ./asciigun_1.5.0-1_amd64.deb` |
-| Fedora | `sudo dnf install ./asciigun-1.5.0-1.x86_64.rpm` |
-| Arch Linux / CachyOS | `sudo pacman -U ./asciigun-1.5.0-1-x86_64.pkg.tar.zst` |
+| Windows x64 | Extract **ASCIIGun-1.6.0-Windows-x64.zip** and open **ASCIIGun.exe**. Keep the DLLs and folders together. Qt is included. |
+| Linux AppImage | `chmod +x ASCIIGun-1.6.0-x86_64.AppImage` then `./ASCIIGun-1.6.0-x86_64.AppImage` |
+| Debian 12+ / Ubuntu 24.04+ | `sudo apt install ./asciigun_1.6.0-1_amd64.deb` |
+| Fedora | `sudo dnf install ./asciigun-1.6.0-1.x86_64.rpm` |
+| Arch Linux / CachyOS | `sudo pacman -U ./asciigun-1.6.0-1-x86_64.pkg.tar.zst` |
 
-The AppImage bundles Qt and targets modern Linux desktops with glibc 2.36 or newer. If FUSE is unavailable, run `./ASCIIGun-1.5.0-x86_64.AppImage --appimage-extract-and-run`. The smaller Linux executable without the AppImage extension uses system Qt 6.4+, Qt SVG and DejaVu Sans Mono. Install Qt Image Formats for WebP support.
+The AppImage bundles Qt and targets modern Linux desktops with glibc 2.36 or newer. If FUSE is unavailable, run `./ASCIIGun-1.6.0-x86_64.AppImage --appimage-extract-and-run`. The smaller Linux executable without the AppImage extension uses system Qt 6.4+, Qt SVG and DejaVu Sans Mono. Install Qt Image Formats for WebP support.
 
 ## What you can do
 
@@ -27,6 +27,17 @@ The AppImage bundles Qt and targets modern Linux desktops with glibc 2.36 or new
 - Choose one of five character sizes from 4×8 to 10×20. ASCIIGun compares six regions of each cell with 95 printable ASCII glyphs to match both brightness and shape.
 - Adjust contrast, brightness and edges. **Invert** reverses character brightness in both PNG and text.
 - Switch between English and Russian. Language and resolution are remembered. **Reset** keeps your image and resolution, restores the starting controls and disables inversion.
+
+## Fonts and Braille
+
+Find the font controls immediately to the left of **Invert**. The default stays **DejaVu Sans Mono Bold**.
+
+- Pick a monospaced family installed on your computer. **Pixel** draws hard-edged glyphs. Changing the typeface can change which ASCII characters best match the image.
+- **A+** opens a local TTF or OTF file with printable ASCII glyphs (up to 64 MiB). It stays available in this window. ASCIIGun does not install it or upload it.
+- **B** toggles regular and bold text. For an imported face it adds thickness to the file’s own outlines.
+- **Braille** converts each cell into a 2×4 dot pattern using error diffusion. **B** changes the dot size. Turn Braille off to restore your font. These are visual patterns, not a transcription of written language.
+
+![The demo rendered using Unicode Braille patterns](https://raw.githubusercontent.com/chelseakastor/ASCIIGun/v1.6.0/docs/braille.png)
 
 ## Color and gradients
 
@@ -41,13 +52,13 @@ The first launch uses the four-color wave shown above, with pink `#FF65B1`, viol
 | Action | Keys |
 | --- | --- |
 | Open / paste | Ctrl+O / Ctrl+V |
-| Copy plain ASCII | Ctrl+C |
+| Copy characters | Ctrl+C |
 | Save PNG / TXT | Ctrl+S / Ctrl+Shift+S |
 | Invert / compare original | Ctrl+I / Space |
 | View at 100% | Ctrl+1 |
 | Undo a gradient shuffle | Ctrl+Z |
 
-PNG preserves color. TXT and the clipboard contain plain ASCII. Use a monospace font with line wrapping off.
+PNG preserves color and glyph appearance. TXT and the clipboard contain plain ASCII or Unicode Braille patterns. TXT uses UTF-8. Text does not embed a font. Use a monospace font with line wrapping off.
 
 ## Command line
 
@@ -58,6 +69,10 @@ asciigun photo.jpg --png wallpaper.png --txt art.txt
 asciigun photo.jpg --size 3440x1440 --fit --color source --png wide.png
 asciigun photo.jpg --color '#44ddff,#ff65ad,#ffbc69' --png gradient.png
 asciigun photo.jpg --invert --cell 4 --txt inverted.txt
+asciigun photo.jpg --typeface "DejaVu Sans Mono" --regular --png regular.png
+asciigun photo.jpg --typeface ./my-font.otf --png custom.png
+asciigun photo.jpg --typeface Pixel --png pixel.png
+asciigun photo.jpg --braille --txt dots.txt --png dots.png
 ```
 
 Use `--color gradient` for the default wave, `source` for image colors, `mono` for black and white, one quoted `#RRGGBB` for solid ink or two to six comma-separated colors for a left-to-right gradient. Legacy presets `silver`, `green`, `amber`, `paper` and `ice` remain available. Use `--lang en` or `--lang ru` for one launch.

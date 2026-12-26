@@ -1,5 +1,6 @@
 #include "window.h"
 #include "colorbar.h"
+#include "fontbar.h"
 #include "render.h"
 #include "resolution.h"
 #include <QtConcurrent/QtConcurrentRun>
@@ -24,6 +25,11 @@ QWidget#studio QPushButton, QWidget#studio QComboBox {
 }
 QWidget#studio QPushButton#tool {background:transparent; border-color:transparent; padding:6px 9px;}
 QWidget#studio QComboBox {padding:8px 32px 8px 12px;}
+QWidget#studio QComboBox#typeface {padding:6px 26px 6px 10px;}
+QWidget#studio QPushButton#bold, QWidget#studio QPushButton#addFont {padding:0px;min-height:0px;font-size:17px;font-weight:800;}
+QWidget#studio QPushButton#braille {padding:5px 10px;}
+QWidget#studio QPushButton#bold:checked, QWidget#studio QPushButton#braille:checked {background:#233b56;border-color:#5386ba;color:#aad7ff;}
+QWidget#studio QComboBox#typeface:disabled {color:#8491a4;}
 QWidget#studio QComboBox#colorCount {padding:6px 26px 6px 10px;}
 QWidget#studio QPushButton[chip="true"] {padding:0px;min-height:0px;font:13px "DejaVu Sans Mono";}
 QWidget#studio QPushButton[chip="true"]:hover {border-color:#90caff;}
@@ -128,6 +134,7 @@ class Window : public QWidget {
   QLabel *fileName = new QLabel, *stats = new QLabel, *hint = new QLabel;
   QPushButton *original, *actual, *png, *txt, *copy;
   QComboBox *cell, *fit;
+  FontBar *lettering = new FontBar(t);
   ColorBar *palette = new ColorBar(t);
   QSlider *contrast, *brightness, *edge, *zoom;
 
@@ -190,6 +197,7 @@ class Window : public QWidget {
                  t("8 × 16   ·   Крупно", "8 × 16   ·   Large"),
                  t("10 × 20   ·   Плакат", "10 × 20   ·   Poster")});
     palette->translate();
+    lettering->translate();
     items(fit, {t("Заполнить экран", "Fill frame"),
                 t("Вместить целиком", "Fit entire image")});
     hint->setText(t("Перетащи фото в окно или вставь из буфера.",
@@ -225,8 +233,11 @@ class Window : public QWidget {
       return;
     }
     if (action == Action::Copy) {
-      QApplication::clipboard()->setText(QString::fromLatin1(result.text));
-      hint->setText(t("Текст ASCII скопирован", "ASCII text copied"));
+      QApplication::clipboard()->setText(QString::fromUtf8(result.text));
+      hint->setText(
+          opt.type.braille
+              ? t("Символы Брайля скопированы", "Braille patterns copied")
+              : t("Текст ASCII скопирован", "ASCII text copied"));
     } else
       save(action == Action::Png);
   }
@@ -239,6 +250,7 @@ class Window : public QWidget {
     opt.invert = invert->isChecked();
     opt.cell = cell->currentData().toInt();
     opt.colors = palette->colors();
+    opt.type = lettering->selected();
     opt.fit = fit->currentIndex() == 1;
     opt.contrast = contrast->value();
     opt.brightness = brightness->value();
@@ -333,16 +345,18 @@ class Window : public QWidget {
     if (busy)
       return;
     QString ext = isPng ? "png" : "txt";
-    QString base = path.isEmpty()
-                       ? "ascii"
-                       : QFileInfo(path).completeBaseName() + "-ascii";
+    const QString kind = opt.type.braille ? "braille" : "ascii";
+    QString base =
+        path.isEmpty() ? kind : QFileInfo(path).completeBaseName() + "-" + kind;
     QString suggested = QString("%1-%2x%3.%4")
                             .arg(base)
                             .arg(result.png.width())
                             .arg(result.png.height())
                             .arg(ext);
     QFileDialog dialog(this, t("Сохранить результат", "Save output"), suggested,
-                       isPng ? "PNG (*.png)" : "ASCII (*.txt)");
+                       isPng              ? "PNG (*.png)"
+                       : opt.type.braille ? "Unicode UTF-8 (*.txt)"
+                                          : "ASCII (*.txt)");
     dialog.setAcceptMode(QFileDialog::AcceptSave);
     dialog.setDefaultSuffix(ext);
     if (!dialog.exec())
@@ -449,8 +463,14 @@ public:
     actual->setCheckable(true);
     stats->setObjectName("stats");
     separator(tools);
-    tools->addWidget(stats);
-    tools->addStretch();
+    stats->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    tools->addWidget(stats, 1);
+    tools->addWidget(lettering);
+    lettering->changed = [this] {
+      original->setChecked(false);
+      refresh();
+    };
+    separator(tools);
     invert = button(tools, "", "invert", "Ctrl+I");
     invert->setCheckable(true);
     reset = button(tools, "", "reset");
@@ -556,6 +576,7 @@ public:
       invert->setChecked(Options{}.invert);
       cell->setCurrentIndex(cell->findData(Options{}.cell));
       palette->reset();
+      lettering->reset();
       fit->setCurrentIndex(Options{}.fit);
       contrast->setValue(Options{}.contrast);
       brightness->setValue(Options{}.brightness);

@@ -1,4 +1,4 @@
-#include "../src/render.h"
+#include "../src/fontbar.h"
 #include "../src/window.h"
 #include <QtWidgets>
 #include <memory>
@@ -21,6 +21,7 @@ int main(int argc, char **argv) {
   QApplication app(argc, argv);
   QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, tmp.path());
 #ifdef Q_OS_WIN
+  QFontDatabase::addApplicationFont(":/DejaVuSansMono.ttf");
   QFontDatabase::addApplicationFont(":/DejaVuSansMono-Bold.ttf");
 #endif
   // Every shape must color the same glyph grid reproducibly in two dimensions.
@@ -43,6 +44,24 @@ int main(int argc, char **argv) {
         sample.png.copy(0, 0, 256, 8) == sample.png.copy(0, 120, 256, 8))
       return 29;
     previousShape = sample.png;
+  }
+  // Check all eight dot positions independently, including bottom dots 7 and 8.
+  Options dotOptions;
+  dotOptions.type.braille = true;
+  dotOptions.size = QSize(6, 12);
+  dotOptions.contrast = 100;
+  dotOptions.brightness = dotOptions.edge = 0;
+  const int bits[] = {1, 8, 2, 16, 4, 32, 64, 128};
+  for (int i = 0; i < 8; i++) {
+    QImage pattern(6, 12, QImage::Format_RGB32);
+    pattern.fill(Qt::black);
+    QPainter painter(&pattern);
+    painter.fillRect((i % 2) * 3, (i / 2) * 3, 3, 3, Qt::white);
+    painter.end();
+    auto dots = render(pattern, dotOptions);
+    if (QString::fromUtf8(dots.text) != QString(QChar(0x2800 + bits[i])) ||
+        qRed(dots.png.pixel((i % 2) * 3 + 1, (i / 2) * 3 + 1)) < 100)
+      return 35;
   }
   std::unique_ptr<QWidget> win(createWindow({}));
   win->resize(1360, 915);
@@ -86,6 +105,70 @@ int main(int argc, char **argv) {
   copy->click();
   const auto initial = app.clipboard()->text();
   auto inversion = button("Invert");
+  auto face = win->findChild<QComboBox *>("typeface");
+  auto bold = win->findChild<QPushButton *>("bold");
+  auto dots = win->findChild<QPushButton *>("braille");
+  auto add = win->findChild<QPushButton *>("addFont");
+  auto previewArea = win->findChild<QWidget *>("preview");
+  if (!face || !bold || !dots || !add || !bold->isChecked() ||
+      dots->isChecked() || face->currentText() != "DejaVu Sans Mono" ||
+      dots->mapTo(win.get(), QPoint(dots->width(), 0)).x() >= inversion->x())
+    return 36;
+  auto bar = dynamic_cast<FontBar *>(face->parentWidget());
+  if (!bar || bar->importFile("missing.ttf"))
+    return 37;
+  const auto defaultView = previewArea->grab().toImage();
+  bold->click();
+  sync();
+  if (defaultView == previewArea->grab().toImage())
+    return 38;
+  bold->click();
+  face->setCurrentIndex(1);
+  sync();
+  if (defaultView == previewArea->grab().toImage())
+    return 39;
+  const auto oldCount = face->count();
+  if (!bar->importFile("data/DejaVuSansMono.ttf") ||
+      !bar->importFile("data/DejaVuSansMono.ttf") ||
+      face->count() != oldCount + 1 || face->currentIndex() != oldCount)
+    return 40;
+  sync();
+  copy->click();
+  if (app.clipboard()->text().trimmed().isEmpty())
+    return 41;
+  dots->click();
+  sync();
+  copy->click();
+  const auto dotText = app.clipboard()->text();
+  if (face->isEnabled() || dotText.size() != initial.size())
+    return 42;
+  for (auto c : dotText)
+    if (c != '\n' && (c.unicode() < 0x2800 || c.unicode() > 0x28ff))
+      return 43;
+  auto dotView = previewArea->grab().toImage();
+  bold->click();
+  sync();
+  copy->click();
+  if (previewArea->grab().toImage() == dotView ||
+      app.clipboard()->text() != dotText)
+    return 44;
+  dots->click();
+  sync();
+  if (!face->isEnabled() || face->currentIndex() != oldCount)
+    return 45;
+  button("Reset")->click();
+  sync();
+  if (face->currentIndex() != 0 || !bold->isChecked() || dots->isChecked() ||
+      defaultView != previewArea->grab().toImage())
+    return 46;
+  if (argc > 5) {
+    dots->click();
+    sync();
+    if (!win->grab().save(QString::fromLocal8Bit(argv[5])))
+      return 1;
+    dots->click();
+    sync();
+  }
   inversion->click();
   sync();
   copy->click();

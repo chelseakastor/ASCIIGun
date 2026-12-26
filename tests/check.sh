@@ -46,4 +46,18 @@ reject --png bad --txt ./bad
 reject missing.jpg --txt test.txt
 reject --cell 0 --txt test.txt
 reject --size 9999x9999 --png test.png
+for option in --regular '--typeface Pixel'; do
+  "$app" $option --png variant.png
+  if cmp -s variant.png demo.png; then exit 1; fi
+done
+"$app" --typeface "$root/data/DejaVuSansMono.ttf" --txt custom-font.txt
+grep -q '[!-~]' custom-font.txt
+"$app" --braille --txt dots.txt --png dots.png
+"$app" --braille --regular --txt thin.txt --png thin.png
+cmp dots.txt thin.txt
+if cmp -s dots.png thin.png; then exit 1; fi
+awk 'length!=1278{exit 1} END{if(NR!=90) exit 1}' dots.txt
+reject --typeface missing-font.ttf --txt test.txt
+reject --typeface demo.png --txt test.txt
+reject --typeface Pixel --braille --txt test.txt
 echo 'ASCIIGun OK'

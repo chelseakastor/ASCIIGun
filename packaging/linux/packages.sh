@@ -2,7 +2,7 @@
 # Run in a clean Debian 12 build environment after make check.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-version=1.5.0
+version=1.6.0
 out="$PWD/build/packages"
 mkdir -p "$out"
 stage=$(mktemp -d)

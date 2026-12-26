@@ -20,12 +20,20 @@ struct Colors {
   bool paper = false;
 };
 
+struct Lettering {
+  QString family = "DejaVu Sans Mono";
+  QByteArray fileData;
+  bool bold = true, braille = false, pixel = false;
+};
+bool loadTypeface(const QString &path, Lettering &type);
+
 struct Options {
   Colors colors;
   QSize size{2560, 1080};
   int cell = 6, contrast = 138, brightness = -8, edge = 200, zoom = 100;
   bool fit = false, invert = false;
   QPointF offset;
+  Lettering type;
 };
 struct Result {
   QImage png, original;

@@ -4,7 +4,7 @@ set -euo pipefail
 runtime=$(realpath "$1")
 echo "617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46  $runtime" | sha256sum -c
 cd "$(dirname "$0")/../.."
-out="$PWD/build/packages/ASCIIGun-1.5.0-x86_64.AppImage"
+out="$PWD/build/packages/ASCIIGun-1.6.0-x86_64.AppImage"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 app="$tmp/AppDir"
