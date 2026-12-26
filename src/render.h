@@ -11,19 +11,19 @@ struct Gradient {
   QPointF center{.5, .5};
 };
 struct Colors {
-  ColorMode mode = ColorMode::Source;
+  ColorMode mode = ColorMode::Gradient;
   QRgb solid = 0xffffad69;
-  std::array<QRgb, 6> stops{0xff4ce6ff, 0xff9673ff, 0xffff65b1,
+  std::array<QRgb, 6> stops{0xffff65b1, 0xff9673ff, 0xff4ce6ff,
                             0xffffbc69, 0xfffd6464, 0xff55f2cd};
   int count = 4;
-  Gradient gradient;
+  Gradient gradient{Gradient::Wave, 3.39473, .81807, -5.28248, {.5, .58436}};
   bool paper = false;
 };
 
 struct Options {
   Colors colors;
   QSize size{2560, 1080};
-  int cell = 4, contrast = 80, brightness = -25, edge = 200, zoom = 100;
+  int cell = 6, contrast = 138, brightness = -8, edge = 200, zoom = 100;
   bool fit = false, invert = false;
   QPointF offset;
 };
@@ -31,6 +31,8 @@ struct Result {
   QImage png, original;
   QByteArray text;
 };
+// Preserve the bundled portrait framing without shifting user images.
+inline QPointF demoOffset() { return {0, 104.0 / 555.0}; }
 QImage demo();
 QImage readImage(const QString &file, QString &error);
 Result render(const QImage &image, Options options);

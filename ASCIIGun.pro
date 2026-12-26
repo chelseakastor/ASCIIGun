@@ -1,0 +1,11 @@
+QT += core gui widgets concurrent
+CONFIG += c++17 release
+TEMPLATE = app
+TARGET = ASCIIGun
+SOURCES += src/main.cpp src/render.cpp src/window.cpp
+HEADERS += src/colorbar.h src/window.h src/render.h src/language.h src/resolution.h
+RESOURCES += data/resources.qrc
+win32:RESOURCES += data/windows.qrc
+win32:RC_FILE = packaging/windows/app.rc
+win32:INCLUDEPATH += packaging/windows
+win32-msvc*:QMAKE_CXXFLAGS += /utf-8

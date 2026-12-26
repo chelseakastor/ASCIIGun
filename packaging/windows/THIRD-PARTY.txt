@@ -1,0 +1,22 @@
+ASCIIGun 1.5.0 for Windows x64 - third-party notices
+
+Application code: MIT (see LICENSE). See NOTICE for the separate demo artwork.
+
+Qt 6.12.1 for Windows x64, dynamically linked
+Copyright The Qt Company Ltd and other contributors.
+Distributed under GNU LGPL version 3. See Qt/LGPL-3.0-only.txt, Qt/GPL-3.0-only.txt
+and the accompanying SBOM and license files. You may replace the Qt DLLs with
+compatible modified versions and debug such modifications.
+Corresponding Qt module source archives are available at these URLs:
+https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtbase-everywhere-src-6.12.1.tar.xz
+https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtsvg-everywhere-src-6.12.1.tar.xz
+https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtimageformats-everywhere-src-6.12.1.tar.xz
+https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qttranslations-everywhere-src-6.12.1.tar.xz
+
+GCC 16.2.0 runtime libraries and MinGW-w64 runtime 14.0.0:
+see MinGW/ for GNU GPL version 3 with GCC Runtime Library Exception
+and the applicable MinGW-w64 notices.
+https://gcc.gnu.org/releases.html
+https://www.mingw-w64.org/
+
+DejaVu Sans Mono Bold: see DejaVu-LICENSE.txt.

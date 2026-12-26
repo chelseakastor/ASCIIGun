@@ -19,6 +19,10 @@ int main(int argc, char **argv) {
     return 10;
   qputenv("XDG_CONFIG_HOME", tmp.path().toUtf8());
   QApplication app(argc, argv);
+  QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, tmp.path());
+#ifdef Q_OS_WIN
+  QFontDatabase::addApplicationFont(":/DejaVuSansMono-Bold.ttf");
+#endif
   // Every shape must color the same glyph grid reproducibly in two dimensions.
   Options opt;
   opt.size = QSize(256, 128);
@@ -136,11 +140,17 @@ int main(int argc, char **argv) {
     swatch->click();
     sync();
   };
-  if (!mode || mode->count() != 4 || mode->currentText() != "Цветная" ||
+  if (!mode || mode->count() != 4 || mode->currentText() != "Градиент" ||
       mode->mapTo(win.get(), QPoint()).y() !=
           res->mapTo(win.get(), QPoint()).y() ||
-      solid->isVisible() || count->isVisible() || shuffle->isVisible())
+      solid->isVisible() || !count->isVisible() || !shuffle->isVisible() ||
+      visibleColors() !=
+          QStringList{"#FF65B1", "#9673FF", "#4CE6FF", "#FFBC69"})
     return 17;
+  mode->setCurrentIndex(0);
+  sync();
+  if (solid->isVisible() || count->isVisible() || shuffle->isVisible())
+    return 34;
   mode->setCurrentIndex(1);
   sync();
   if (solid->isVisible() || count->isVisible() || !visibleColors().isEmpty())
@@ -210,7 +220,8 @@ int main(int argc, char **argv) {
     return 27;
   button("Сбросить")->click();
   sync();
-  if (mode->currentIndex() || count->isVisible() || solid->isVisible())
+  if (mode->currentIndex() != 3 || !count->isVisible() || solid->isVisible() ||
+      count->currentData() != 4)
     return 28;
   lang->setCurrentIndex(1);
   sync();
@@ -230,7 +241,7 @@ int main(int argc, char **argv) {
   choose(1);
   copy->click();
   auto custom = app.clipboard()->text().split('\n');
-  if (custom.size() != 98 || custom.at(0).size() != 344 ||
+  if (custom.size() != 65 || custom.at(0).size() != 229 ||
       res->currentData().toSize() != QSize(1377, 791))
     return 7;
   QTimer::singleShot(
@@ -250,7 +261,7 @@ int main(int argc, char **argv) {
   choose(res->findData(QSize(2560, 1080)));
   copy->click();
   auto lines = app.clipboard()->text().split('\n');
-  if (lines.size() != 135 || lines.first().size() != 640)
+  if (lines.size() != 90 || lines.first().size() != 426)
     return 2;
   ButtonEvents events;
   for (auto b : win->findChildren<QPushButton *>())

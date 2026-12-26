@@ -1,48 +1,70 @@
 # ASCIIGun
 
-ASCIIGun is an offline image-to-ASCII converter for Linux built with Qt 6 and C++17.
+Turn an image into ASCII art on **Linux and Windows**. Save a full-resolution PNG wallpaper or copy the actual characters as plain text. The Qt 6 editor and command-line converter work offline.
 
-[Download for Linux](https://github.com/chelseakastor/ASCIIGun/releases/latest) · [На русском](docs/ru.md)
+[Download 1.5.0](https://github.com/chelseakastor/ASCIIGun/releases/tag/v1.5.0) · [На русском](docs/ru.md) · [Windows screenshot](docs/windows.png)
 
-![ASCIIGun converting the bundled illustration to ASCII](docs/english.png)
+![ASCIIGun on Linux with the four-color gradient and the built-in illustration by ULUP](docs/preview.png)
 
-## Install on Arch Linux or CachyOS
+## Download and run
 
-Download the x86-64 package from [Releases](https://github.com/chelseakastor/ASCIIGun/releases/latest) and run this command in the download directory.
+Choose one x86-64 build from [Releases](https://github.com/chelseakastor/ASCIIGun/releases/latest). Run Linux commands from the download directory.
+
+| Platform | File and installation |
+| --- | --- |
+| Windows x64 | Extract **ASCIIGun-1.5.0-Windows-x64.zip** and open **ASCIIGun.exe**. Keep the DLLs and folders together. Qt is included. |
+| Linux AppImage | `chmod +x ASCIIGun-1.5.0-x86_64.AppImage` then `./ASCIIGun-1.5.0-x86_64.AppImage` |
+| Debian 12+ / Ubuntu 24.04+ | `sudo apt install ./asciigun_1.5.0-1_amd64.deb` |
+| Fedora | `sudo dnf install ./asciigun-1.5.0-1.x86_64.rpm` |
+| Arch Linux / CachyOS | `sudo pacman -U ./asciigun-1.5.0-1-x86_64.pkg.tar.zst` |
+
+The AppImage bundles Qt and targets modern Linux desktops with glibc 2.36 or newer. If FUSE is unavailable, run `./ASCIIGun-1.5.0-x86_64.AppImage --appimage-extract-and-run`. The smaller Linux executable without the AppImage extension uses system Qt 6.4+, Qt SVG and DejaVu Sans Mono. Install Qt Image Formats for WebP support.
+
+## What you can do
+
+- Open a file, drop it onto the window or paste an image. Drag to reframe, adjust zoom and compare the result with the original.
+- Use **Auto** for the current monitor, choose a preset or enter a custom PNG size from 32×32 to 7680×4320. Auto follows the window across monitors and accounts for display scaling.
+- Choose one of five character sizes from 4×8 to 10×20. ASCIIGun compares six regions of each cell with 95 printable ASCII glyphs to match both brightness and shape.
+- Adjust contrast, brightness and edges. **Invert** reverses character brightness in both PNG and text.
+- Switch between English and Russian. Language and resolution are remembered. **Reset** keeps your image and resolution, restores the starting controls and disables inversion.
+
+## Color and gradients
+
+**Color** samples the source image. **Black & white** draws white characters on a dark background. **Solid color** uses one custom ink. **Gradient** blends two to six colors. Click a swatch to choose a color or paste a hex code. Changes appear immediately and Cancel restores the original swatch.
+
+**Shuffle** keeps your selected colors and varies their order, angle, center and transition widths. Each click picks a different shape from angled, radial, wave and spiral gradients. The pattern stays fixed while you drag or export. Press **Ctrl+Z** to step back through up to 32 shuffles. Editing a gradient color, changing the count or resetting clears this history.
+
+The first launch uses the four-color wave shown above, with pink `#FF65B1`, violet `#9673FF`, cyan `#4CE6FF` and amber `#FFBC69`. It starts in English with Auto resolution, Fill frame, 6×12 cells, 138% contrast, −8% brightness, 200% edge enhancement and 100% zoom. At 2560×1080 this produces 426 columns and 90 lines. For finer detail, try 4×8 cells.
+
+## Shortcuts
+
+| Action | Keys |
+| --- | --- |
+| Open / paste | Ctrl+O / Ctrl+V |
+| Copy plain ASCII | Ctrl+C |
+| Save PNG / TXT | Ctrl+S / Ctrl+Shift+S |
+| Invert / compare original | Ctrl+I / Space |
+| View at 100% | Ctrl+1 |
+| Undo a gradient shuffle | Ctrl+Z |
+
+PNG preserves color. TXT and the clipboard contain plain ASCII. Use a monospace font with line wrapping off.
+
+## Command line
+
+Export works without a desktop session. The default CLI canvas is 2560×1080. Existing output files are overwritten. Replace `asciigun` with `.\ASCIIGun.exe` in Windows PowerShell.
 
 ```sh
-sudo pacman -U ./asciigun-1.4.1-1-x86_64.pkg.tar.zst
+asciigun photo.jpg --png wallpaper.png --txt art.txt
+asciigun photo.jpg --size 3440x1440 --fit --color source --png wide.png
+asciigun photo.jpg --color '#44ddff,#ff65ad,#ffbc69' --png gradient.png
+asciigun photo.jpg --invert --cell 4 --txt inverted.txt
 ```
 
-Open **ASCIIGun** from the applications menu or run `asciigun` in a terminal. The standalone executable also requires Qt 6, Qt SVG and DejaVu Sans Mono. If your system uses a different Qt version, build from source using the instructions below.
-
-## Getting started
-
-The app starts in English. Switch between English and Russian in the toolbar. Drop an image into the window, open a file with Ctrl+O or paste an image with Ctrl+V. Drag to reposition the image. Press Space to compare the original with the rendered artwork. At 100% zoom, dragging pans the preview.
-
-**PNG resolution** starts in **Auto** mode. It follows the monitor that displays the window and accounts for display scaling. Select **Custom resolution…** to enter a width and height in pixels, from 32×32 to 7680×4320. Select that entry again to edit the dimensions. The app remembers your language and resolution.
-
-Use **Copy** or Ctrl+C to copy plain ASCII. Save a PNG with Ctrl+S or a TXT file with Ctrl+Shift+S. View text with a monospace font and line wrapping turned off. The output grid depends on the cell size. At 2560×1080, the default 4×8 cells give 640 columns and 135 lines.
-
-**PNG palette** controls the preview and PNG export. **Color** uses the source image's hues. **Black & white** renders white characters on a dark background. In **Solid color**, click the swatch beside the selector to choose a color or enter a hex value.
-
-**Gradient** blends two to six colors from left to right. Click a swatch to preview changes. Cancel restores the previous color. Shuffle rearranges your colors and randomly picks an angled sweep, radial blend, wave or spiral. Each click also varies the angle and transition widths. The pattern stays fixed while you reframe the image or export it. Press Ctrl+Z to step back through up to 32 shuffles. Editing a gradient color or changing the color count clears this history. The solid color and gradient keep their own settings while you switch modes.
-
-**Invert** (Ctrl+I) reverses character brightness in both PNG and plain text. Click again to turn it off. **Reset** keeps your chosen image and resolution, disables inversion and restores the starting settings.
-
-| Setting | Default |
-| --- | --- |
-| Cell size | 4 × 8 pixels |
-| PNG palette | Color |
-| Framing | Fill frame |
-| Contrast | 80% |
-| Brightness | −25% |
-| Edge enhancement | 200% |
-| Zoom | 100% |
+Use `--color gradient` for the default wave, `source` for image colors, `mono` for black and white, one quoted `#RRGGBB` for solid ink or two to six comma-separated colors for a left-to-right gradient. Legacy presets `silver`, `green`, `amber`, `paper` and `ice` remain available. Use `--lang en` or `--lang ru` for one launch.
 
 ## Build and run
 
-Install a C++17 compiler, GNU Make, pkg-config, Qt 6 Widgets, Concurrent, Qt SVG and DejaVu Sans Mono. On Arch Linux or CachyOS, use the PKGBUILD from this checkout by running `makepkg -si` in `packaging/arch`. To clone, build and test with Git, run
+Linux builds require a C++17 compiler, GNU Make, pkg-config, Qt 6.4+ Widgets and Concurrent, Qt SVG and DejaVu Sans Mono.
 
 ```sh
 git clone https://github.com/chelseakastor/ASCIIGun.git
@@ -52,21 +74,8 @@ make check
 ./build/asciigun
 ```
 
-## Command line
-
-Export works without a graphical session. The default CLI canvas is 2560×1080. The output paths are overwritten. Use `--lang en` or `--lang ru` to override the saved language for one launch.
-
-```sh
-asciigun --help
-asciigun photo.jpg --invert --txt inverted.txt
-asciigun photo.jpg --color '#44ddff,#ff65ad,#ffbc69' --png gradient.png
-asciigun photo.jpg --size 3440x1440 --fit --color ice --png wallpaper.png --txt art.txt
-```
-
-For `--color`, use `source` (default), `mono`, `gradient`, one quoted `#RRGGBB` value, or two to six comma-separated hex colors. Legacy presets `silver`, `green`, `amber`, `paper` and `ice` are still available on the command line.
+See the [Windows build instructions](packaging/windows/README.md), [Linux packaging scripts](packaging/linux) and [Arch PKGBUILD](packaging/arch/PKGBUILD). On Arch or CachyOS run `makepkg -si` from `packaging/arch`.
 
 ## License and artwork
 
-ASCIIGun's code is available under the [MIT License](LICENSE). You can build, modify, distribute and sell copies. Keep the copyright and license notices with copies or substantial portions of the software. Run `asciigun --license` to read the notices.
-
-The [artwork notice](NOTICE) covers the separate illustration by ULUP (@ULUP_MH). To distribute your own build without that illustration, replace `data/default.jpg` with a JPEG you can redistribute, update the notice and run `make clean && make -j4`.
+The original code is [MIT licensed](LICENSE). Keep the copyright and license notices with copies. The bundled illustration and its appearance in screenshots are credited to ULUP (@ULUP_MH) and covered separately by the [artwork notice](NOTICE). To build with your own artwork, replace `data/default.jpg`, update the notice and rebuild. See the [font license](data/DejaVu-LICENSE.txt) and [Windows dependency notices](packaging/windows/THIRD-PARTY.txt).

@@ -7,6 +7,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QFontDatabase>
 #include <QMap>
 #include <QRegularExpression>
 #include <QTextStream>
@@ -35,9 +36,12 @@ int main(int argc, char **argv) {
     }
   }
   QApplication app(argc, argv);
+#ifdef Q_OS_WIN
+  QFontDatabase::addApplicationFont(":/DejaVuSansMono-Bold.ttf");
+#endif
   app.setApplicationName("asciigun");
   app.setApplicationDisplayName("ASCIIGun");
-  app.setApplicationVersion("1.4.1");
+  app.setApplicationVersion("1.5.0");
   app.setDesktopFileName("asciigun");
   QString code = savedLanguage();
   const auto argsList = app.arguments();
@@ -84,7 +88,7 @@ int main(int argc, char **argv) {
         t("Цвет PNG: source, mono, gradient, один HEX или 2–6 через запятую.",
           "PNG color: source, mono, gradient, one hex color or 2–6 "
           "comma-separated colors."),
-        "palette", "source"}});
+        "palette", "gradient"}});
   p.process(app);
   auto error = [](const QString &s) {
     QTextStream(stderr) << s << Qt::endl;
@@ -138,13 +142,14 @@ int main(int argc, char **argv) {
   auto &colors = opt.colors;
   if (color == "mono")
     colors.mode = ColorMode::Mono;
-  else if (color == "gradient")
-    colors.mode = ColorMode::Gradient;
+  else if (color == "source")
+    colors.mode = ColorMode::Source;
   else if (legacy.contains(color)) {
     colors.mode = ColorMode::Solid;
     colors.solid = legacy.value(color);
     colors.paper = color == "paper";
-  } else if (color != "source") {
+  } else if (color != "gradient") {
+    colors.gradient = Gradient{};
     const auto parts = color.split(',');
     if (parts.size() > 6)
       return error(t("Максимум 6 цветов.", "Use at most 6 colors."));
@@ -173,6 +178,8 @@ int main(int argc, char **argv) {
     return error(t("Выбери другое имя для результата.",
                    "Choose a different output file name."));
   QString err;
+  if (file.isEmpty() && !opt.fit)
+    opt.offset = demoOffset();
   auto image = file.isEmpty() ? demo() : readImage(file, err);
   if (image.isNull())
     return error(err);

@@ -11,7 +11,7 @@ QWidget#studio, QDialog#sizeDialog {background-color:#14171d;}
 QWidget#studio QSpinBox {background:#20242d; border:1px solid #394355;padding:8px 10px;border-radius:6px;min-width:110px;}
 QWidget#studio QSpinBox:focus {border-color:#90caff;}
 QWidget#studio QComboBox#language {padding:7px 26px 7px 12px;min-width:24px;}
-QWidget#studio QWidget {font-family:"Noto Sans",sans-serif;font-size:14px;color:#e3e8f0;}
+QWidget#studio QWidget {font-family:"Noto Sans","Segoe UI",sans-serif;font-size:14px;color:#e3e8f0;}
 QWidget#studio QLabel, QWidget#studio QSlider {background:transparent;border:0;}
 QWidget#studio QLabel#brand {font-size:21px;font-weight:750;color:#f3f6fc;}
 QWidget#studio QLabel#muted {font-size:13px;color:#a6b1c2;}
@@ -27,6 +27,7 @@ QWidget#studio QComboBox {padding:8px 32px 8px 12px;}
 QWidget#studio QComboBox#colorCount {padding:6px 26px 6px 10px;}
 QWidget#studio QPushButton[chip="true"] {padding:0px;min-height:0px;font:13px "DejaVu Sans Mono";}
 QWidget#studio QPushButton[chip="true"]:hover {border-color:#90caff;}
+QWidget#studio QPushButton#shuffle {min-width:34px;max-width:34px;min-height:34px;max-height:34px;padding:0px;}
 QWidget#studio QComboBox::drop-down {width:32px;border:0;background:transparent;}
 QWidget#studio QComboBox::down-arrow {image:url(:/down.svg);width:16px;height:16px;}
 QWidget#studio QComboBox QAbstractItemView {background:#20242d; color:#f0f3f9;border:1px solid #394355; selection-color:white;selection-background-color:#344b6b;outline:none;}
@@ -286,7 +287,8 @@ class Window : public QWidget {
     path = file;
     demoSource = isDemo;
     updateLabel();
-    opt.offset = {};
+    opt.offset =
+        demoSource && fit->currentIndex() == 0 ? demoOffset() : QPointF{};
     preview->pan = {};
     zoom->setValue(Options{}.zoom);
     original->setChecked(false);
@@ -533,13 +535,15 @@ public:
             [this] { finished(); });
     resolution->updateScreen();
     resolution->changed = [this] {
-      opt.offset = {};
+      opt.offset =
+          demoSource && fit->currentIndex() == 0 ? demoOffset() : QPointF{};
       refresh();
     };
     for (auto c : {cell, fit})
       connect(c, &QComboBox::currentIndexChanged, this, [this, c] {
         if (c == fit)
-          opt.offset = {};
+          opt.offset =
+              demoSource && fit->currentIndex() == 0 ? demoOffset() : QPointF{};
         refresh();
       });
     connect(invert, &QPushButton::toggled, this, [this] {
@@ -547,7 +551,8 @@ public:
       refresh();
     });
     connect(reset, &QPushButton::clicked, this, [this] {
-      opt.offset = {};
+      opt.offset =
+          demoSource && fit->currentIndex() == 0 ? demoOffset() : QPointF{};
       invert->setChecked(Options{}.invert);
       cell->setCurrentIndex(cell->findData(Options{}.cell));
       palette->reset();

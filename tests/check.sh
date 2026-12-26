@@ -20,7 +20,7 @@ grep -q "Конвертер изображений" help.ru
 [[ $(od -An -tx1 -j16 -N8 custom.png | tr -d ' \n') == 0000056100000317 ]]
 "$app" --png demo.png --txt demo.txt
 [[ $(od -An -tx1 -j16 -N8 demo.png | tr -d ' \n') == 00000a0000000438 ]]
-awk 'length!=640 || /[^ -~]/{exit 1} END{if(NR!=135) exit 1}' demo.txt
+awk 'length!=426 || /[^ -~]/{exit 1} END{if(NR!=90) exit 1}' demo.txt
 "$app" --invert --png inverted.png --txt inverted.txt
 if cmp -s inverted.txt demo.txt || cmp -s inverted.png demo.png; then exit 1; fi
 "$app" demo.png --cell 4 --fit --color source --txt fine.txt --png fine.png
@@ -31,9 +31,9 @@ if cmp -s fine.png ice.png; then exit 1; fi
 "$app" demo.png --size 3440x1440 --cell 10 --color paper --txt wide.txt
 awk 'length!=344 {exit 1} END{if(NR!=72) exit 1}' wide.txt
 reject() { if "$app" "$@" 2>/dev/null; then echo "Unexpected success: $*"; exit 1; fi; }
-"$app" --color source --png source.png
-cmp demo.png source.png
-for color in mono '#ff3388' gradient '#0044cc,#ff9933' '#123456,#ff4400,#abcdef,#340056,#123404,#ff2345'; do
+"$app" --color gradient --png gradient.png
+cmp demo.png gradient.png
+for color in mono '#ff3388' source '#0044cc,#ff9933' '#123456,#ff4400,#abcdef,#340056,#123404,#ff2345'; do
   "$app" --color "$color" --png color.png --txt color.txt
   cmp demo.txt color.txt
   if cmp -s demo.png color.png; then exit 1; fi
